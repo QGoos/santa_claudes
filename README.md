@@ -119,7 +119,29 @@ go install github.com/QGoos/santa_claudes/cmd/santa@latest
 santa statusline --print-settings
 ```
 
-The second command prints the `statusLine` block to paste into your `~/.claude/settings.json`.
+The second command prints the `statusLine` block to paste into your `~/.claude/settings.json`
+(santa never edits it for you, and the block replaces any status line you already have). The
+line looks like this, in colour:
+
+```
+▲ Opus · 41 sleeps till Christmas · sack 8% full · $0.42 · *❄ ··
+```
+
+It shows the model, the countdown, how full Santa's sack is (the context window, turning gold
+then red as it fills), the session's estimated cost once there is one, and a little snow that
+drifts once a minute. On a narrow terminal it leaves out the snow first, then the sack, the
+cost, the tree and the countdown; the model always stays.
+
+| Flag              | What it does |
+| ----------------- | ------------ |
+| `-season`         | `always` (default), `december` or `advent`, as the plugin's option; out of season the line keeps the model, context and cost alone |
+| `-ascii`          | Plain characters only (`^`, `*`, `\|`) |
+| `-plain`          | No colour (so does setting `NO_COLOR`) |
+| `-light`          | The light-terminal palette |
+| `-print-settings` | Print the settings block, carrying the flags above into its command |
+
+The status line is a separate program from the plugin, so it can't show the plugin's presents or
+coal: those stay on the plugin's own status entry.
 
 ## Contributing art
 

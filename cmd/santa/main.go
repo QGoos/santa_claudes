@@ -1,5 +1,6 @@
 // Command santa is the CLI for santa_claudes, a Christmas skin for Claude
-// Code: it checks the art, compiles it into the plugin, and previews it.
+// Code: it checks the art, compiles it into the plugin, previews it, and
+// draws a festive status line.
 package main
 
 import (
@@ -38,6 +39,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdArtgen(args[1:], stdout, stderr)
 	case "preview":
 		return cmdPreview(args[1:], stdout, stderr)
+	case "statusline":
+		return cmdStatusline(args[1:], stdout, stderr)
 	case "help", "-h", "-help", "--help":
 		usage(stdout)
 		return 0
@@ -54,8 +57,12 @@ func usage(w io.Writer) {
   santa artgen  [-art dir] [-o file] [-check]     compile the art into the plugin
   santa preview [-art dir] [-sheet] [-light] [-ascii] [-plain] [sprite or file.art ...]
                                                   play sprites in the terminal (Ctrl-C stops)
+  santa statusline [-season s] [-ascii] [-plain] [-light] [-print-settings]
+                                                  Claude Code's status line: reads its JSON on stdin
 
-Run from the repository root. "go generate ./..." runs artgen.
+Run check, artgen and preview from the repository root; "go generate ./..."
+runs artgen. "santa statusline -print-settings" prints the settings.json
+block that turns the status line on.
 `)
 }
 

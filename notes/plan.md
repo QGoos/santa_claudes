@@ -20,7 +20,9 @@ presents, all as text art) that anyone can install in one line, ready before Dec
 | **P3** presents and the sleigh, the reindeer team (with subagents), coal and the stocking, elves on tool rows, tally, status line, toasts; 66 plugin tests | done 2026-11-15 |
 | **P4** the workshop pane (`/santa workshop`), `/santa list`, the season's count in `$.store`; 87 plugin tests | done 2026-11-15 |
 | P1 to P4 in a live session              | not yet seen: needs `claude --plugin-dir ./plugin` in a terminal |
-| P5 to P7                                | not started |
+| **P5** `santa statusline` and `-print-settings` (`internal/statusline`), with golden-output tests | done 2026-11-15 |
+| P5 in a real Claude Code status line    | not yet seen: needs the printed block in `~/.claude/settings.json` |
+| P6 to P7                                | not started |
 
 ### Engine rules learned building P1 and P2
 
@@ -468,13 +470,52 @@ new values; the scene redraws and `$.state` survives.
 
 ## Status-line mode (Go)
 
-`santa statusline` reads Claude Code's status-line JSON on stdin and prints one festive line: the
-model, the countdown, a little snow, and the session's cost if present. It has no access to the
-plugin's tally (separate processes), so it shows only what the JSON carries.
-`santa statusline --print-settings` prints the `statusLine` settings block; it never edits
-`settings.json` itself.
+Built in P5 (`internal/statusline`; the command in `cmd/santa/statusline.go`). `santa
+statusline` reads Claude Code's status-line JSON on stdin and prints one festive line:
 
-This is also the fallback for people on a Claude Code version without hook modules.
+```
+▲ Opus · 41 sleeps till Christmas · sack 8% full · $0.42 · *❄ ··
+```
+
+- **Pieces:** a green tree beside the model (`display_name`, else `id`); the countdown, the same
+  as the plugin's (`calendar.go` is a port of `calendar.ts`, its tests on the same days); the
+  context window as Santa's sack (`used_percentage`, green, then gold from 50%, red from 80%);
+  the estimated cost (`cost.total_cost_usd`) once it's above zero; five cells of snow, picked by
+  a hash of the session id and the minute.
+- **Out of season** (`-season december|advent`, as the plugin's option) it keeps the model,
+  `8% context` and the cost, nothing festive.
+- **Width:** Claude Code sets `$COLUMNS` for the command; the line leaves out the snow, then the
+  sack, the cost, the tree and the countdown until it fits (with four cells to spare). The model
+  always stays.
+- **Colour:** 24-bit, from the art palette (`-light` for its light column); `-plain` or
+  `$NO_COLOR` draws none. `-ascii` draws `^`, `.*+` snow and `|` between the pieces.
+- **Never an error:** no JSON, or JSON it can't read, still draws the countdown and the snow,
+  exit 0, nothing on stderr.
+- `-print-settings` prints the block below on stdout and a one-line note on stderr; it never
+  edits `settings.json`. The command is santa's own path with forward slashes (Git Bash runs
+  status lines on Windows and eats backslashes), quoted if it has spaces, with the flags given
+  carried over; a `go run` binary in a temporary folder prints plain `santa` instead.
+  `refreshInterval: 60` re-runs the line once a minute so the snow drifts and the countdown turns
+  over at midnight while the session is idle.
+
+```json
+{
+  "statusLine": {
+    "type": "command",
+    "command": "C:/Users/me/go/bin/santa.exe statusline",
+    "refreshInterval": 60
+  }
+}
+```
+
+It has no access to the plugin's tally (separate processes), so it shows only what the JSON
+carries. It's also the fallback for people on a Claude Code version without hook modules.
+
+**Tests:** 16 golden lines in `internal/statusline/testdata` (colour, plain, light, ASCII,
+Christmas Day, the sack filling, early-session nulls, empty and broken input, 60/40/10 columns,
+out of season), drawn at fixed times in a fixed zone so they match on any machine; rewrite them
+with `go test ./internal/statusline -update` and read the diff. The command's own tests stand in
+for stdin, the environment, the clock and the executable's path.
 
 ## Phases
 

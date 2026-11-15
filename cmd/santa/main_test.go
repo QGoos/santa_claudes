@@ -1,10 +1,12 @@
 package main
 
 import (
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func runCmd(args ...string) (int, string, string) {
@@ -53,6 +55,60 @@ func TestPreviewSheetByName(t *testing.T) {
 
 func TestUnknownCommand(t *testing.T) {
 	if code, _, errs := runCmd("sleigh"); code != 2 || !strings.Contains(errs, "unknown command") {
+		t.Fatalf("exit %d: %s", code, errs)
+	}
+}
+
+// withStatusline stands in for the process `santa statusline` reads: stdin,
+// the environment, the clock and its own path.
+func withStatusline(t *testing.T, input string, env map[string]string, exe string) {
+	t.Helper()
+	was := struct {
+		stdin      io.Reader
+		getenv     func(string) string
+		now        func() time.Time
+		executable func() (string, error)
+	}{stdin, getenv, now, executable}
+	t.Cleanup(func() { stdin, getenv, now, executable = was.stdin, was.getenv, was.now, was.executable })
+	stdin = strings.NewReader(input)
+	getenv = func(key string) string { return env[key] }
+	now = func() time.Time { return time.Date(2026, 12, 24, 18, 0, 0, 0, time.UTC) }
+	executable = func() (string, error) { return exe, nil }
+}
+
+func TestStatuslineReadsStdin(t *testing.T) {
+	withStatusline(t, `{"model":{"display_name":"Opus"},"cost":{"total_cost_usd":1.5}}`, map[string]string{"NO_COLOR": "1"}, "")
+	code, out, _ := runCmd("statusline")
+	if code != 0 || !strings.HasPrefix(out, "\u25b2 Opus \u00b7 Christmas Eve! \u00b7 $1.50 \u00b7 ") || strings.Contains(out, "\x1b") {
+		t.Fatalf("exit %d: %q", code, out)
+	}
+}
+
+func TestStatuslineFitsColumns(t *testing.T) {
+	withStatusline(t, `{"model":{"display_name":"Opus"},"cost":{"total_cost_usd":1.5}}`, map[string]string{"COLUMNS": "30"}, "")
+	if code, out, _ := runCmd("statusline", "-plain", "-ascii"); code != 0 || out != "^ Opus | Christmas Eve!\n" {
+		t.Fatalf("exit %d: %q", code, out)
+	}
+}
+
+func TestStatuslineWithoutJSONStillDraws(t *testing.T) {
+	withStatusline(t, "", nil, "")
+	if code, out, errs := runCmd("statusline", "-plain"); code != 0 || !strings.Contains(out, "Christmas Eve!") || errs != "" {
+		t.Fatalf("exit %d: %q %q", code, out, errs)
+	}
+}
+
+func TestStatuslinePrintSettings(t *testing.T) {
+	withStatusline(t, "", nil, `C:\Users\me\go\bin\santa.exe`)
+	code, out, errs := runCmd("statusline", "-print-settings", "-season", "december", "-light")
+	if code != 0 || !strings.Contains(out, `"command": "C:/Users/me/go/bin/santa.exe statusline -season december -light"`) || !strings.Contains(errs, "never edits") {
+		t.Fatalf("exit %d:\n%s\n%s", code, out, errs)
+	}
+}
+
+func TestStatuslineRefusesAnUnknownSeason(t *testing.T) {
+	withStatusline(t, "{}", nil, "")
+	if code, _, errs := runCmd("statusline", "-season", "midsummer"); code != 2 || !strings.Contains(errs, "midsummer") {
 		t.Fatalf("exit %d: %s", code, errs)
 	}
 }

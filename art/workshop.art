@@ -1,0 +1,36 @@
+name: workshop
+fps: 2
+pane-only: true
+# The back wall of the workshop pane: the beam, a garland whose lights
+# chase, two windows with snow outside, the sign and a shelf of finished
+# toys. 64 wide; a narrower pane shows its left part. The benches are
+# drawn in front of it by the plugin.
+
+=== frame
+[==============================================================]
+o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*
+  .-----.   .------------------------.   .-----.
+  |* . *|   |  NORTH POLE WORKSHOP   |   | * . |   [#] o_o .--.
+  | * . |   '------------------------'   |* . *|   [#] (_) |><|
+  '-----'                                '-----'   ============
+=== frame
+[==============================================================]
+o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*
+  .-----.   .------------------------.   .-----.
+  | * . |   |  NORTH POLE WORKSHOP   |   |* . *|   [#] o_o .--.
+  |* . *|   '------------------------'   | * . |   [#] (_) |><|
+  '-----'                                '-----'   ============
+=== colors 1
+bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+rGGyGGyGGyGGuGGyGGrGGyGGyGGyGGuGGyGGrGGyGGyGGyGGuGGyGGrGGyGGyGGy
+  wwwwwww   bbbbbbbbbbbbbbbbbbbbbbbbbb   wwwwwww
+  ws s sw   b  rrrrr rrrr rrrrrrrr   b   w s s w   ryr bbb yyyy
+  w s s w   bbbbbbbbbbbbbbbbbbbbbbbbbb   ws s sw   rur bbb ryyr
+  wwwwwww                                wwwwwww   bbbbbbbbbbbb
+=== colors 2
+bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+uGGwGGrGGwGGyGGwGGuGGwGGrGGwGGyGGwGGuGGwGGrGGwGGyGGwGGuGGwGGrGGw
+  wwwwwww   bbbbbbbbbbbbbbbbbbbbbbbbbb   wwwwwww
+  w s s w   b  rrrrr rrrr rrrrrrrr   b   ws s sw   ryr bbb yyyy
+  ws s sw   bbbbbbbbbbbbbbbbbbbbbbbbbb   w s s w   rur bbb ryyr
+  wwwwwww                                wwwwwww   bbbbbbbbbbbb

@@ -18,8 +18,9 @@ presents, all as text art) that anyone can install in one line, ready before Dec
 | **P1** words, countdown, `season`, `/santa`, `/santa on/off`; 22 plugin tests (`claude plugin test`) | done 2026-11-14 |
 | **P2** the band: snow scene (Raster + blit) on the terminal, coloured text on the desktop, strip, `snow`/`motion`/`colour`/`palette`/`band` options; 47 plugin tests | done 2026-11-15 |
 | **P3** presents and the sleigh, the reindeer team (with subagents), coal and the stocking, elves on tool rows, tally, status line, toasts; 66 plugin tests | done 2026-11-15 |
-| P1 to P3 in a live session              | not yet seen: needs `claude --plugin-dir ./plugin` in a terminal |
-| P4 to P7                                | not started |
+| **P4** the workshop pane (`/santa workshop`), `/santa list`, the season's count in `$.store`; 87 plugin tests | done 2026-11-15 |
+| P1 to P4 in a live session              | not yet seen: needs `claude --plugin-dir ./plugin` in a terminal |
+| P5 to P7                                | not started |
 
 ### Engine rules learned building P1 and P2
 
@@ -34,6 +35,9 @@ presents, all as text art) that anyone can install in one line, ready before Dec
   in a test, `$.ui.blit` and `$.config.list` need a hook beneath the plugin to answer them.
 - In a test, a pass-through draws as an opaque `{ type: 'engine' }`; a test's own `ui.render` hook
   beneath the plugin stands for the engine and can draw the props it was handed.
+- The test kit's `$` can't raise `ui.close` (a person closing a pane), so the workshop's close is
+  tested by the engine refusing the next blit once the pane is unmounted, which stops the timer.
+- `mock.store(on, entries)` answers `$.store` in a test; seed it to stand for an earlier session.
 
 ## Goals
 
@@ -96,7 +100,7 @@ santa_claudes/
     hooks/words.ts                   spinner and closing-line vocabularies
     hooks/scene.tsx                  the band: layout, Text fallback, Raster mount
     hooks/snow.ts                    snow particles, settling, cell encoding
-    hooks/workshop.tsx               the pane
+    hooks/workshop.ts                the workshop pane's picture
     hooks/tally.ts                   presents, coal, season counter
     hooks/calendar.ts                countdown and season windows
     hooks/art.gen.ts                 GENERATED from art/ (never hand-edited)
@@ -243,8 +247,6 @@ fails if the committed file differs from a fresh generate.
 
 ### Starter sprites
 
-| Sprite           | Size   | Frames | Notes |
-| ---------------- | ------ | ------ | ----- |
 | Sprite           | Size   | Frames | State | Notes |
 | ---------------- | ------ | ------ | ----- | ----- |
 | `tree`           | 9x6    | 3      | drawn | Nine lights chase red, gold, blue; the star twinkles |
@@ -255,8 +257,9 @@ fails if the committed file differs from a fresh generate.
 | `present-a/b/c`  | 6x3, 4x3, 5x4 | 1 | drawn | Red/gold, green/red, blue/white; solid fills from the background layer |
 | `coal`           | 3x1    | 1      | drawn | |
 | `stocking`       | 5x4    | 1      | drawn | Holds the coal |
-| `elf-saw`        | 6x4    | 2      | P4    | Sawing, for the workshop |
-| `workshop`       | ~40x12 | 1      | P4    | Pane backdrop, `pane-only` |
+| `elf-saw`        | 6x4    | 2      | drawn | Sawing: the saw goes out and back |
+| `toy`            | 4x2    | 4      | drawn | A drum, a teddy, a train, a rocking horse: each frame is a different toy, picked per call |
+| `workshop`       | 64x6   | 2      | drawn | The pane's back wall: beam, chasing garland, snowy windows, the sign, a shelf of toys |
 
 ## The scene
 
@@ -385,9 +388,49 @@ in `words.ts`. Off with `elves: off`. A tool row's own drawing is always kept vi
 
 ### The workshop pane
 
-`/santa workshop` opens it: the `workshop` backdrop sprite, one bench per tool call in flight with
-its elf animating, the session's nice list (tools that succeeded, counts) and the stocking with
-any coal. It closes like any pane (Esc or ctrl+x x).
+Built in P4 (`hooks/workshop.ts`; the hook in `register.tsx`). `/santa workshop` opens it
+(`closeOnEscape`, so Esc closes it as well as ctrl+x x). A real frame, three calls in flight:
+
+```
+[==============================================================]
+o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*
+  .-----.   .------------------------.   .-----.
+  |* . *|   |  NORTH POLE WORKSHOP   |   | * . |   [#] o_o .--.
+  | * . |   '------------------------'   |* . *|   [#] (_) |><|
+  '-----'                                '-----'   ============
+   /\ T        /\          /\ T
+  (..)/       (..)        (..)/
+   ||   o_o    ||=-.--.    ||   _/>
+   /\   (_)    /\  |><|    /\  (__)
+================================================================
+   Clove      Sprocket    Juniper
+At the benches: Bash (Clove), Read (Sprocket), Grep (Juniper)
+
+Nice list (14 calls wrapped):
+  Bash  9
+  Read  5
+Naughty list (1 lump of coal):
+  Bash  1
+
+This season (to Christmas 2026): 1,204 presents.
+```
+
+- **The benches:** `tool.call` puts a bench in `$.state` before the call runs and takes it away
+  after, in a `finally`, so a failing call still leaves. Each has an elf (hammering or sawing, by
+  hash of the call's id) named as on the call's tool row, and a toy picked the same way. Up to
+  five fit at 64 columns (three at 40); more say `+2 more`. `session.start` (which a reload also
+  runs) empties them, since a call in flight across a reload can't be followed.
+- **With nothing in flight** the elves are having cocoa: `(-.-) c[_] The elves are having cocoa.`
+- **Size:** the wall is 64 wide; a narrower pane shows its left part, a wider one the picture at
+  the left. Under 24 columns the pane drops the picture and keeps its lists.
+- **Animation (terminal):** a `Raster` repainted with `$.ui.blit` while any bench is taken, at the
+  band's rates (`motion: calm` slower, `off` still). An empty workshop starts no timer; a refused
+  blit (the pane closed, or another tab shown) stops it until the next draw; `ui.close` stops it.
+- **Elsewhere:** desktop, VS Code and mobile get the same picture as coloured `Text`, drawn on
+  events alone.
+- After `/santa off` the pane says so and draws nothing else; `/santa workshop` won't open it.
+
+`/santa list` prints the same lists and the season line as text.
 
 ### Tally
 
@@ -398,9 +441,13 @@ to call. A `tool.call` counts after the call has run and never stands in its way
 `.catch` that hands the call on. A refused call (`deny`) is neither a present nor coal.
 `/santa off` counts nothing.
 
-The status line shows `❄ 12 presents, 1 lump of coal` (built). `$.store` (across sessions, P4):
-the season's presents, keyed by the season's year (a season runs Dec 26 to Dec 25), so it resets
-after Christmas, added to the status line as `1,204 this season`.
+The status line shows `❄ 12 presents, 1 lump of coal` (built). `$.store` (across sessions, built
+in P4): the season's presents under the key `season` as `{ year, presents }`, where a season runs
+Dec 26 to Dec 25 and takes the year of its Christmas. A count from another year, or one that
+can't be read, counts as none, so it starts over after Christmas. Once it holds more than this
+session's presents the status line adds it: `❄ 12 presents, 1 lump of coal; 1,204 this season`.
+A store that won't read or write costs the season's count, never the turn. Two sessions running
+at once can each miss the other's latest present (read, then write); the count is for fun.
 
 ### Toasts
 

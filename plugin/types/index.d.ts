@@ -16,6 +16,9 @@ export type SantaClaudesTally = {
   tools: Record<string, SantaClaudesToolTally>
 }
 
+/** A tool call in flight: an elf at a workshop bench. */
+export type SantaClaudesBench = { id: string; tool: string }
+
 declare module 'claude-code' {
   interface PluginState {
     'santa-claudes': {
@@ -26,6 +29,8 @@ declare module 'claude-code' {
       tally: Shaped<SantaClaudesTally>
       /** Subagents running now: one more reindeer each. */
       agents: Shaped<string[]>
+      /** Tool calls in flight, oldest first: one workshop bench each. */
+      benches: Shaped<SantaClaudesBench[]>
     }
   }
 }

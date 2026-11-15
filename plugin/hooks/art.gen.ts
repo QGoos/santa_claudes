@@ -63,7 +63,7 @@ export type SpriteFrame = {
   readonly ascii: readonly string[] | null
 }
 
-export type SpriteName = 'coal' | 'elf' | 'present-a' | 'present-b' | 'present-c' | 'reindeer' | 'sleigh' | 'stocking' | 'tree-small' | 'tree'
+export type SpriteName = 'coal' | 'elf-saw' | 'elf' | 'present-a' | 'present-b' | 'present-c' | 'reindeer' | 'sleigh' | 'stocking' | 'toy' | 'tree-small' | 'tree' | 'workshop'
 
 export type Sprite = {
   readonly name: SpriteName
@@ -94,6 +94,58 @@ export const sprites: Readonly<Record<SpriteName, Sprite>> = {
         ],
         background: [
           "   ",
+        ],
+        ascii: null,
+      },
+    ],
+  },
+  'elf-saw': {
+    name: 'elf-saw',
+    w: 6,
+    h: 4,
+    fps: 4,
+    anchor: 'bottom-left',
+    paneOnly: false,
+    frames: [
+      {
+        glyphs: [
+          "  /\\  ",
+          " (..) ",
+          "  ||-=",
+          "  /\\  ",
+        ],
+        colors: [
+          "  gg  ",
+          " pkkp ",
+          "  ggpk",
+          "  rr  ",
+        ],
+        background: [
+          "      ",
+          "      ",
+          "      ",
+          "      ",
+        ],
+        ascii: null,
+      },
+      {
+        glyphs: [
+          "  /\\  ",
+          " (..) ",
+          "  ||=-",
+          "  /\\  ",
+        ],
+        colors: [
+          "  gg  ",
+          " pkkp ",
+          "  ggkk",
+          "  rr  ",
+        ],
+        background: [
+          "      ",
+          "      ",
+          "      ",
+          "      ",
         ],
         ascii: null,
       },
@@ -352,6 +404,76 @@ export const sprites: Readonly<Record<SpriteName, Sprite>> = {
       },
     ],
   },
+  'toy': {
+    name: 'toy',
+    w: 4,
+    h: 2,
+    fps: 1,
+    anchor: 'bottom-left',
+    paneOnly: false,
+    frames: [
+      {
+        glyphs: [
+          ".--.",
+          "|><|",
+        ],
+        colors: [
+          "yyyy",
+          "ryyr",
+        ],
+        background: [
+          "    ",
+          "    ",
+        ],
+        ascii: null,
+      },
+      {
+        glyphs: [
+          " o_o",
+          " (_)",
+        ],
+        colors: [
+          " bbb",
+          " bbb",
+        ],
+        background: [
+          "    ",
+          "    ",
+        ],
+        ascii: null,
+      },
+      {
+        glyphs: [
+          ".n_.",
+          "oo-o",
+        ],
+        colors: [
+          "ukuu",
+          "kkuk",
+        ],
+        background: [
+          "    ",
+          "    ",
+        ],
+        ascii: null,
+      },
+      {
+        glyphs: [
+          " _/>",
+          "(__)",
+        ],
+        colors: [
+          " bbb",
+          "rrrr",
+        ],
+        background: [
+          "    ",
+          "    ",
+        ],
+        ascii: null,
+      },
+    ],
+  },
   'tree-small': {
     name: 'tree-small',
     w: 5,
@@ -490,6 +612,70 @@ export const sprites: Readonly<Record<SpriteName, Sprite>> = {
           "         ",
           "         ",
           "         ",
+        ],
+        ascii: null,
+      },
+    ],
+  },
+  'workshop': {
+    name: 'workshop',
+    w: 64,
+    h: 6,
+    fps: 2,
+    anchor: 'bottom-left',
+    paneOnly: true,
+    frames: [
+      {
+        glyphs: [
+          "[==============================================================]",
+          "o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*",
+          "  .-----.   .------------------------.   .-----.                ",
+          "  |* . *|   |  NORTH POLE WORKSHOP   |   | * . |   [#] o_o .--. ",
+          "  | * . |   '------------------------'   |* . *|   [#] (_) |><| ",
+          "  '-----'                                '-----'   ============ ",
+        ],
+        colors: [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "rGGyGGyGGyGGuGGyGGrGGyGGyGGyGGuGGyGGrGGyGGyGGyGGuGGyGGrGGyGGyGGy",
+          "  wwwwwww   bbbbbbbbbbbbbbbbbbbbbbbbbb   wwwwwww                ",
+          "  ws s sw   b  rrrrr rrrr rrrrrrrr   b   w s s w   ryr bbb yyyy ",
+          "  w s s w   bbbbbbbbbbbbbbbbbbbbbbbbbb   ws s sw   rur bbb ryyr ",
+          "  wwwwwww                                wwwwwww   bbbbbbbbbbbb ",
+        ],
+        background: [
+          "                                                                ",
+          "                                                                ",
+          "                                                                ",
+          "                                                                ",
+          "                                                                ",
+          "                                                                ",
+        ],
+        ascii: null,
+      },
+      {
+        glyphs: [
+          "[==============================================================]",
+          "o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*~~o~~*",
+          "  .-----.   .------------------------.   .-----.                ",
+          "  | * . |   |  NORTH POLE WORKSHOP   |   |* . *|   [#] o_o .--. ",
+          "  |* . *|   '------------------------'   | * . |   [#] (_) |><| ",
+          "  '-----'                                '-----'   ============ ",
+        ],
+        colors: [
+          "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "uGGwGGrGGwGGyGGwGGuGGwGGrGGwGGyGGwGGuGGwGGrGGwGGyGGwGGuGGwGGrGGw",
+          "  wwwwwww   bbbbbbbbbbbbbbbbbbbbbbbbbb   wwwwwww                ",
+          "  w s s w   b  rrrrr rrrr rrrrrrrr   b   ws s sw   ryr bbb yyyy ",
+          "  ws s sw   bbbbbbbbbbbbbbbbbbbbbbbbbb   w s s w   rur bbb ryyr ",
+          "  wwwwwww                                wwwwwww   bbbbbbbbbbbb ",
+        ],
+        background: [
+          "                                                                ",
+          "                                                                ",
+          "                                                                ",
+          "                                                                ",
+          "                                                                ",
+          "                                                                ",
         ],
         ascii: null,
       },

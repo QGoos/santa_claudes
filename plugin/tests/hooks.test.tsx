@@ -132,7 +132,7 @@ test('/santa says what is on', async ($, on) => {
   expect(status.text).toContain('41 sleeps till Christmas')
 
   const huh = await santa($, 'blizzard')
-  expect(huh.text).toContain('takes on or off')
+  expect(huh.text).toContain('takes on, off, list or workshop')
 })
 
 test('out of season it stays out of the way', { options: { season: 'december' } }, async ($, on) => {

@@ -1,0 +1,30 @@
+name: toy
+fps: 1
+# The toy on an elf's bench in the workshop. The frames are four different
+# toys, not an animation: each tool call gets one by hash.
+# A drum, a teddy, a train and a rocking horse.
+
+=== frame
+.--.
+|><|
+=== frame
+ o_o
+ (_)
+=== frame
+.n_.
+oo-o
+=== frame
+ _/>
+(__)
+=== colors 1
+yyyy
+ryyr
+=== colors 2
+ bbb
+ bbb
+=== colors 3
+ukuu
+kkuk
+=== colors 4
+ bbb
+rrrr

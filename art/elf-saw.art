@@ -1,0 +1,25 @@
+name: elf-saw
+fps: 4
+# Sawing: the saw goes out, then back. Green hat and tunic, red stockings.
+# Stands at a workshop bench like the hammering elf.
+
+=== frame
+  /\
+ (..)
+  ||-=
+  /\
+=== frame
+  /\
+ (..)
+  ||=-
+  /\
+=== colors 1
+  gg
+ pkkp
+  ggpk
+  rr
+=== colors 2
+  gg
+ pkkp
+  ggkk
+  rr

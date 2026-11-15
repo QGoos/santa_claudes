@@ -56,7 +56,7 @@ export const closingWords: readonly string[] = [
 export const LONG_TURN_MS = 120_000
 export const longTurnWord = 'Delivered presents'
 
-/** The elves who take tool calls (P3). Invented for this project. */
+/** The elves who take tool calls. Invented for this project. */
 export const elfNames: readonly string[] = [
   'Tinsel', 'Nutmeg', 'Pinecone', 'Flurry', 'Sprocket', 'Juniper', 'Bramble', 'Clove',
   'Figgy', 'Mitten', 'Thimble', 'Sprig', 'Gumdrop', 'Pip', 'Quill', 'Crumpet', 'Cinder',
@@ -100,9 +100,14 @@ export function closingWord(durationMs: number, seed: string): string {
   return durationMs >= LONG_TURN_MS ? longTurnWord : pick(closingWords, seed)
 }
 
+/** The elf who takes a tool call: the same on its row and at its workshop bench. */
+export function elfName(toolUseId: string): string {
+  return pick(elfNames, toolUseId)
+}
+
 /** The line under a tool row: which elf has it, and how it went. */
 export function elfLine(toolUseId: string, isRunning: boolean, isErrored: boolean, charset: 'unicode' | 'ascii'): string {
-  const elf = pick(elfNames, toolUseId)
+  const elf = elfName(toolUseId)
   const face = charset === 'ascii' ? '(..)' : '(\u00b7\u00b7)'
   if (isRunning) {
     return `${face} ${elf} is on it`

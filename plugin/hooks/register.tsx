@@ -35,8 +35,22 @@ import {
   type World,
 } from './scene'
 import { asIntensity, isQuiet, type Intensity } from './snow'
-import { addTool, addTurn, EMPTY_TALLY, formatDuration, statusText } from './tally'
+import {
+  addTool,
+  addTurn,
+  EMPTY_TALLY,
+  formatDuration,
+  naughtyOrNice,
+  SEASON_KEY,
+  seasonLine,
+  seasonOf,
+  seasonYear,
+  statusText,
+  type SeasonTally,
+} from './tally'
 import { closingWord, elfLine, hash, LONG_TURN_MS, rewritesSpinner, spinnerWord } from './words'
+import { benchLine, composeShop, SHOP_ROWS, shopCols } from './workshop'
+import type { SantaClaudesBench } from '../types'
 
 const PLUGIN = 'santa-claudes'
 
@@ -48,6 +62,11 @@ const pile = atom({ plugin: 'santa-claudes', key: 'pile' } as const, [], { shape
 const tally = atom({ plugin: 'santa-claudes', key: 'tally' } as const, EMPTY_TALLY, { shape: 'tally-1' })
 /** Subagents running now. */
 const agents = atom({ plugin: 'santa-claudes', key: 'agents' } as const, [], { shape: 'agents-1' })
+/** Tool calls in flight: the workshop's benches. */
+const benches = atom({ plugin: 'santa-claudes', key: 'benches' } as const, [], { shape: 'benches-1' })
+
+/** The workshop pane's id. */
+const WORKSHOP = 'workshop'
 
 /** The options this module reads, settled once per load. */
 type Settings = {
@@ -70,6 +89,16 @@ const PACE: Readonly<Record<'full' | 'calm', number>> = { full: 1, calm: 0.5 }
 const SNOW_AFTER_TURN_MS = 3_000
 /** Where the team hangs in the sky on a surface that draws one still frame. */
 const STILL_TEAM_AT = 0.3
+
+/** The workshop's picture as last drawn, and its timer. */
+type Shop = {
+  readonly requestId: string
+  cols: number
+  look: Look
+  benches: readonly SantaClaudesBench[]
+  elapsedMs: number
+  timer: Timer | undefined
+}
 
 /** The band as last drawn, and its timer. */
 type Band = {
@@ -118,18 +147,43 @@ async function worldOf($: EngineInterface): Promise<World> {
   }
 }
 
+/** Whether the skin is on, put away or resting, in a line. */
+async function stateLine($: EngineInterface, settings: Settings): Promise<string> {
+  const { season, charset } = settings
+  const day = await today($)
+  if (await read($, isOff)) {
+    return `${PLUGIN} is put away for this session. /santa on brings it back.`
+  }
+  if (!inSeason(day, season)) {
+    return `${PLUGIN} is resting until ${shortDate(seasonStart(season, day.y))} (season: ${season}).`
+  }
+  return `${PLUGIN} is on. ${countdown(day, charset)}.`
+}
+
+/** The season's presents so far, from the store (kept across sessions). */
+async function seasonNow($: EngineInterface): Promise<SeasonTally> {
+  const year = seasonYear(await today($))
+  try {
+    return seasonOf(await $.store.get(SEASON_KEY), year)
+  } catch {
+    return { year, presents: 0 }
+  }
+}
+
+/** One more present for the season. A store that won't write loses the count, never the turn. */
+async function addToSeason($: EngineInterface): Promise<void> {
+  const now = await seasonNow($)
+  try {
+    await $.store.set(SEASON_KEY, { year: now.year, presents: now.presents + 1 })
+  } catch {
+    // The session's tally still has it.
+  }
+}
+
 /** What /santa prints. */
 async function status($: EngineInterface, settings: Settings): Promise<string> {
   const { season, charset, options } = settings
-  const day = await today($)
-  let state: string
-  if (await read($, isOff)) {
-    state = `${PLUGIN} is put away for this session. /santa on brings it back.`
-  } else if (!inSeason(day, season)) {
-    state = `${PLUGIN} is resting until ${shortDate(seasonStart(season, day.y))} (season: ${season}).`
-  } else {
-    state = `${PLUGIN} is on. ${countdown(day, charset)}.`
-  }
+  const state = await stateLine($, settings)
   const t = await read($, tally)
   const shown = [
     `season ${season}`,
@@ -141,6 +195,7 @@ async function status($: EngineInterface, settings: Settings): Promise<string> {
   return [
     state,
     `This session: ${statusText(t, charset).slice(2)}; Santa has collected ${t.delivered}.`,
+    seasonLine(await seasonNow($)),
     `Settings: ${shown}. ${Object.keys(sprites).length} sprites in the sack.`,
   ].join('\n')
 }
@@ -158,7 +213,35 @@ async function switchTo($: EngineInterface, settings: Settings, off: boolean): P
 
 /** The status line entry. */
 async function showTally($: EngineInterface, settings: Settings): Promise<void> {
-  $.ui.status(statusText(await read($, tally), settings.charset))
+  const t = await read($, tally)
+  $.ui.status(statusText(t, settings.charset, (await seasonNow($)).presents))
+}
+
+/** What /santa list prints: the naughty-or-nice list, and the season. */
+async function listText($: EngineInterface): Promise<string> {
+  return [...naughtyOrNice(await read($, tally)), seasonLine(await seasonNow($))].join('\n')
+}
+
+/** /santa workshop. */
+async function openWorkshop($: EngineInterface, settings: Settings): Promise<string> {
+  if (!(await isShowing($, settings))) {
+    return await stateLine($, settings)
+  }
+  const opened = await $.ui.open({ id: WORKSHOP, title: 'Workshop', closeOnEscape: true, rows: SHOP_ROWS + 14 })
+  if (!opened.isPlaced) {
+    return `The workshop is waiting for room to open: ${opened.reason}`
+  }
+  return 'The workshop is open. Esc or ctrl+x x closes it.'
+}
+
+/** A tool call reaches a bench. */
+async function benchTaken($: EngineInterface, bench: SantaClaudesBench): Promise<void> {
+  await update($, benches, list => [...list.filter(one => one.id !== bench.id), bench])
+}
+
+/** A tool call leaves its bench. */
+async function benchLeft($: EngineInterface, id: string): Promise<void> {
+  await update($, benches, list => list.filter(one => one.id !== id))
 }
 
 /** One tool call: wrapped, or coal. */
@@ -186,6 +269,7 @@ async function recordTurn(
     return collected > 0 ? [seed] : grown
   })
   await update($, tally, t => addTurn(t, collected))
+  await addToSeason($)
   await showTally($, settings)
   if (collected > 0) {
     $.ui.toast(`Santa took ${collected} presents. Ho ho ho.`)
@@ -229,12 +313,26 @@ export const register: Register = (on, options) => {
     }
   }
 
+  // The workshop's picture, like the band, lives in this load's memory.
+  let shop: Shop | undefined
+  const stopShop = () => {
+    shop?.timer?.cancel()
+    if (shop) {
+      shop.timer = undefined
+    }
+  }
+  /** Calls the engine gave no id: numbered so each still gets a bench. */
+  let unnamedCalls = 0
+
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'santa',
-      description: 'Santa claudes: show the skin, or switch it off or on for this session',
-      argumentHint: 'on | off',
+      description: 'Santa claudes: show the skin, the naughty-or-nice list or the workshop; off or on for this session',
+      argumentHint: 'on | off | list | workshop',
     })
+    // A reload starts here too: a call in flight across it can't be followed,
+    // so the benches start empty.
+    await update($, benches, () => [])
     return next(e)
   })
 
@@ -243,8 +341,14 @@ export const register: Register = (on, options) => {
     if (arg === 'off' || arg === 'on') {
       return { text: await switchTo($, settings, arg === 'off') }
     }
+    if (arg === 'list') {
+      return { text: await listText($) }
+    }
+    if (arg === 'workshop') {
+      return { text: await openWorkshop($, settings) }
+    }
     if (arg !== '') {
-      return { text: `/santa takes on or off, or nothing to show what's on.` }
+      return { text: `/santa takes on, off, list or workshop, or nothing to show what's on.` }
     }
     return { text: await status($, settings) }
   })
@@ -268,14 +372,118 @@ export const register: Register = (on, options) => {
     return answer
   })
 
-  // Every tool call: an elf wraps it, or leaves coal. Never in the call's way.
+  // Every tool call: an elf takes a bench, then wraps it or leaves coal.
+  // Never in the call's way: should this hook fail, the call goes on as if
+  // it weren't here (`next` replays a call already made, never runs it twice).
   on('tool.call', async ($, e, next) => {
-    const result = await next(e)
+    const id = e.tool_use_id ?? `call-${++unnamedCalls}`
+    await benchTaken($, { id, tool: String(e.tool) })
+    let result
+    try {
+      result = await next(e)
+    } finally {
+      await benchLeft($, id)
+    }
     if (result.deny === undefined && (await isShowing($, settings))) {
       await recordTool($, settings, String(e.tool), result.isError === true)
     }
     return result
   }).catch(($, e, next) => next(e))
+
+  // The workshop pane: the benches, the naughty-or-nice list and the season.
+  on('ui.render', { component: 'Pane', requestId: 'workshop' }, async ($, e) => {
+    const { Box, Text } = $.ui.resolve(e)
+    if (!(await isShowing($, settings))) {
+      stopShop()
+      return (
+        <Box flexDirection="column">
+          <Text dimColor>{await stateLine($, settings)}</Text>
+        </Box>
+      )
+    }
+    const atBenches = await read($, benches)
+    const lines = naughtyOrNice(await read($, tally))
+    const season = seasonLine(await seasonNow($))
+    const look = await lookFor($, settings)
+    const cols = shopCols(e.props.bodyColumns)
+
+    let picture = null
+    if (cols === 0) {
+      stopShop()
+    } else if (e.surface !== 'terminal') {
+      // No Raster: one still frame as coloured text, as the band draws there.
+      stopShop()
+      picture = (
+        <Box flexDirection="column">
+          {runs(composeShop(cols, look, atBenches, 0)).map(row => (
+            <Text wrap="truncate-end">
+              {row.map(run => (
+                <Text color={hex(run.fg)} backgroundColor={hex(run.bg)}>
+                  {run.text}
+                </Text>
+              ))}
+            </Text>
+          ))}
+        </Box>
+      )
+    } else {
+      if (!shop || shop.requestId !== e.requestId) {
+        stopShop()
+        shop = { requestId: e.requestId, cols, look, benches: atBenches, elapsedMs: 0, timer: undefined }
+      }
+      const s = shop
+      s.cols = cols
+      s.look = look
+      s.benches = atBenches
+      // The elves work while their calls run; with every bench empty the
+      // picture holds still and the timer stops.
+      const animates = settings.motion !== 'off' && atBenches.length > 0
+      if (animates && !s.timer) {
+        const tick = TICK_MS[settings.motion]
+        const pace = PACE[settings.motion]
+        s.timer = $.clock.every(tick, async () => {
+          s.elapsedMs += tick * pace
+          const blitted = await $.ui.blit({
+            requestId: s.requestId,
+            key: 'shop',
+            cells: encodeCells(composeShop(s.cols, s.look, s.benches, s.elapsedMs)),
+          })
+          // Not mounted (another tab is shown, or the pane closed): stop until
+          // the next draw.
+          if (blitted.deny !== undefined) {
+            s.timer?.cancel()
+            s.timer = undefined
+          }
+        })
+      } else if (!animates) {
+        stopShop()
+      }
+      const { Raster } = $.ui.resolve(e)
+      picture = (
+        <Raster key="shop" columns={cols} rows={SHOP_ROWS} cells={encodeCells(composeShop(cols, look, atBenches, s.elapsedMs))} />
+      )
+    }
+
+    return (
+      <Box flexDirection="column">
+        {picture}
+        <Text dimColor>{benchLine(atBenches)}</Text>
+        <Text> </Text>
+        {lines.map(line => (
+          <Text bold={!line.startsWith(' ')}>{line}</Text>
+        ))}
+        <Text> </Text>
+        <Text dimColor>{season}</Text>
+      </Box>
+    )
+  })
+
+  // The workshop closing: its timer goes with it.
+  on('ui.close', { id: 'workshop' }, async ($, e, next) => {
+    stopShop()
+    shop = undefined
+    return next(e)
+  })
 
   // Under each tool row, the elf who took it.
   on('ui.render', { component: 'ToolUse' }, async ($, e, next) => {

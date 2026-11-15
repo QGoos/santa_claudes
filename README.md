@@ -140,8 +140,10 @@ The format is in [notes/plan.md](notes/plan.md#art-format). Characters must be o
 ## Developing
 
 ```
-go test ./...
+go test ./...                                # includes a check that art.gen.ts matches art/
 go generate ./...                            # art/ -> plugin/hooks/art.gen.ts
+go run ./cmd/santa preview                   # every sprite, animated (Ctrl-C stops)
+go run ./cmd/santa preview -sheet tree       # every frame side by side; -light, -ascii, -plain
 claude --plugin-dir ./plugin                 # run Claude Code with your working copy
 claude plugin validate ./plugin
 claude plugin test ./plugin

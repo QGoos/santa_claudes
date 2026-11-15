@@ -1,0 +1,19 @@
+name: tree-small
+fps: 2
+# For the one-row strip and narrow terminals.
+
+=== frame
+  *
+ /o\
+/o.o\
+ |_|
+=== colors 1
+  y
+ grg
+gyGug
+ bbb
+=== colors 2
+  w
+ gug
+grGyg
+ bbb

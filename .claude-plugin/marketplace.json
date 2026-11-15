@@ -1,0 +1,12 @@
+{
+  "name": "santa-claudes",
+  "owner": { "name": "QGoos" },
+  "description": "santa-claudes: a Christmas skin for Claude Code in coloured text art.",
+  "plugins": [
+    {
+      "name": "santa-claudes",
+      "source": "./plugin",
+      "description": "Santa claudes your terminal: snow, a twinkling tree, reindeer, elves and presents, in coloured text art, while Claude works."
+    }
+  ]
+}

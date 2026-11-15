@@ -1,0 +1,19 @@
+name: stocking
+anchor: bottom-right
+# Hangs by the tree and holds the coal. White cuff, red sock.
+
+=== frame
+ [==]
+  | |
+ _/ |
+(___/
+=== colors
+ kkkk
+  rrr
+ rrrr
+rrrrr
+=== background
+ wwww
+  rrr
+  rrr
+ rrr

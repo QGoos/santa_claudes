@@ -1,0 +1,15 @@
+name: present-b
+# A small green box with a red ribbon.
+
+=== frame
+ \/
+[||]
+[||]
+=== colors
+ rr
+wrrw
+wrrw
+=== background
+
+grrg
+grrg

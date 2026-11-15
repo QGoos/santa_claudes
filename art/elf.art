@@ -1,0 +1,24 @@
+name: elf
+fps: 4
+# Hammering: arm up, then down. Green hat and tunic, red stockings.
+
+=== frame
+  /\ T
+ (..)/
+  ||
+  /\
+=== frame
+  /\
+ (..)
+  ||\
+  /\ =
+=== colors 1
+  gg k
+ pkkpp
+  gg
+  rr
+=== colors 2
+  gg
+ pkkp
+  ggp
+  rr k

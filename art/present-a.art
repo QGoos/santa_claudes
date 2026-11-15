@@ -1,0 +1,16 @@
+name: present-a
+# Red paper, gold ribbon and bow. The background layer fills the box
+# so it reads as solid; the glyphs still draw it in mono.
+
+=== frame
+ _\/_
+|_||_|
+|_||_|
+=== colors
+ yyyy
+wwyyww
+wwyyww
+=== background
+
+rryyrr
+rryyrr

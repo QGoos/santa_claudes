@@ -1,0 +1,33 @@
+name: tree
+fps: 2
+# One picture, three colour layers: the lights chase red, gold, blue,
+# and the star twinkles gold and white.
+
+=== frame
+    *
+   /o\
+  /o.o\
+ /.o.o.\
+/o.o.o.o\
+   |_|
+=== colors 1
+    y
+   grg
+  gyGug
+ gGrGyGg
+guGrGyGug
+   bbb
+=== colors 2
+    w
+   gyg
+  guGrg
+ gGyGuGg
+grGyGuGrg
+   bbb
+=== colors 3
+    y
+   gug
+  grGyg
+ gGuGrGg
+gyGuGrGyg
+   bbb

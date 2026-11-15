@@ -1,0 +1,75 @@
+{
+  "name": "santa-claudes",
+  "version": "0.1.0",
+  "description": "Santa claudes your terminal: snow, a twinkling tree, reindeer, elves and presents, in coloured text art, while Claude works.",
+  "author": { "name": "QGoos" },
+  "homepage": "https://github.com/QGoos/santa_claudes",
+  "repository": "https://github.com/QGoos/santa_claudes",
+  "license": "MIT",
+  "keywords": ["christmas", "theme", "skin", "ascii-art", "fun"],
+  "userConfig": {
+    "season": {
+      "type": "string",
+      "title": "Season",
+      "description": "When the skin shows: always, december (Dec 1 to Jan 6) or advent (four weeks before Christmas to Jan 6).",
+      "default": "always",
+      "options": ["always", "december", "advent"]
+    },
+    "snow": {
+      "type": "string",
+      "title": "Snow",
+      "description": "How hard it snows above the prompt; still draws settled snow and nothing falling.",
+      "default": "steady",
+      "options": ["blizzard", "steady", "flurries", "still"]
+    },
+    "motion": {
+      "type": "string",
+      "title": "Motion",
+      "description": "full animates; calm slows everything; off draws still frames only.",
+      "default": "full",
+      "options": ["full", "calm", "off"]
+    },
+    "colour": {
+      "type": "string",
+      "title": "Colour",
+      "description": "full is the palette; soft tones it down; mono uses your theme's text colour only.",
+      "default": "full",
+      "options": ["full", "soft", "mono"]
+    },
+    "palette": {
+      "type": "string",
+      "title": "Palette",
+      "description": "Which colour set to use; auto follows your Claude Code theme.",
+      "default": "auto",
+      "options": ["auto", "dark", "light"]
+    },
+    "charset": {
+      "type": "string",
+      "title": "Characters",
+      "description": "ascii for terminals that mangle block and braille characters.",
+      "default": "unicode",
+      "options": ["unicode", "ascii"]
+    },
+    "band": {
+      "type": "string",
+      "title": "Band",
+      "description": "The scene above the prompt: the full scene, a one-row strip, or off.",
+      "default": "scene",
+      "options": ["scene", "strip", "off"]
+    },
+    "elves": {
+      "type": "string",
+      "title": "Elves",
+      "description": "Elf tags under tool calls.",
+      "default": "on",
+      "options": ["on", "off"]
+    },
+    "bells": {
+      "type": "string",
+      "title": "Sleigh bells",
+      "description": "Bells when a long turn finishes (macOS only).",
+      "default": "off",
+      "options": ["on", "off"]
+    }
+  }
+}

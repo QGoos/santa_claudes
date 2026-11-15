@@ -1,0 +1,20 @@
+name: reindeer
+fps: 4
+# Faces left: the team gallops right to left. The ~ at its nose is
+# frosty breath, and the ~ at the back is its white tail.
+
+=== frame
+ Y Y
+~(o_)____
+  (____)~
+  /\  /\
+=== frame
+ Y Y
+~(o_)____
+  (____)~
+  ||  ||
+=== colors
+ b b
+sbwbbbbbb
+  bbbbbbw
+  bb  bb

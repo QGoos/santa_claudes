@@ -7,11 +7,15 @@ presents, all as text art) that anyone can install in one line, ready before Dec
 
 | Piece                                   | State                    |
 | --------------------------------------- | ------------------------ |
-| Go module `github.com/QGoos/santa_claudes`, `cmd/santa` placeholder | done |
-| Colour design (palette, art layers, options) | planned below |
-| LICENSE (MIT)                           | done                     |
-| README                                  | done (describes the finished thing) |
-| Everything else in this plan            | not started              |
+| README, LICENSE (MIT), this plan        | done |
+| **P0** `internal/art` (parser, validator, palette, TypeScript emitter) with tests | done 2026-11-14 |
+| **P0** `internal/preview` (24-bit colour player, contact sheet) with tests | done 2026-11-14 |
+| **P0** `cmd/santa` `check`, `artgen` (`-check`), `preview`; `go generate` | done 2026-11-14 |
+| **P0** starter sprites (10, see Starter sprites) | done 2026-11-14 |
+| **P0** plugin skeleton, marketplace file; `claude plugin validate` passes on both (2.1.322) | done 2026-11-14 |
+| **P0** GitHub Actions workflow | written, not yet run on GitHub |
+| **P0** type-check of the plugin with `tsc` | not run: needs the declarations the engine writes on first load, and Node |
+| P1 to P7                                | not started |
 
 ## Goals
 
@@ -100,12 +104,13 @@ install. Keeping it separate means users get the plugin, not the Go source and n
 
 ## Art format
 
-One file per sprite in `art/`, named `<sprite>.art`. Plain UTF-8, LF endings.
+One file per sprite in `art/`, named `<sprite>.art`. Plain UTF-8 (LF or CRLF; a BOM is fine).
+This is `art/reindeer.art`:
 
 ```
 name: reindeer
-anchor: bottom-left          # where the sprite sits when placed
-fps: 4                       # frame rate when animated; omitted = still
+fps: 4
+# Faces left: the team gallops right to left.
 
 === frame
  Y Y
@@ -116,16 +121,26 @@ fps: 4                       # frame rate when animated; omitted = still
  Y Y
 ~(o_)____
   (____)~
-  |\  /|
+  ||  ||
 === colors
  b b
-w(wr)wwww
-  (wwww)w
+sbwbbbbbb
+  bbbbbbw
   bb  bb
 ```
 
+**Header** (before the first `===`): `name` (required, lowercase-hyphenated, the file's name),
+`fps` (1 to 10; omitted means a still), `anchor` (`bottom-left`, the default, `bottom-center` or
+`bottom-right`), `pane-only` (`true` lets the sprite be taller than the band). `#` starts a
+comment in the header only, since art uses `#` freely.
+
 - A `frame` block is a picture; frames play in order. All frames of a sprite are the same width
-  and height (padded with spaces; the validator pads and warns).
+  and height (padded with spaces; the validator pads and warns). Trailing spaces never matter,
+  so an editor that strips them can't break a sprite. Blank rows at the top of a block are
+  kept; blank rows at the bottom are dropped.
+- A numbered layer can add frames: `art/tree.art` is one `frame` and `colors 1` to `colors 3`,
+  so it has three frames that differ only in colour. A frame number past the last `frame` block
+  reuses that block's picture.
 - A `colors` block is optional and applies to every frame: one letter per character, from the
   palette below. A space means "default foreground"; a missing `colors` block means all default.
   A sprite may also have one `colors` block per frame (`=== colors 2`) for blinking lights.
@@ -212,16 +227,18 @@ fails if the committed file differs from a fresh generate.
 
 | Sprite           | Size   | Frames | Notes |
 | ---------------- | ------ | ------ | ----- |
-| `tree`           | 9x6    | 3      | Lights cycle through three colour blocks; star on top |
-| `tree-small`     | 5x4    | 2      | For the `strip` band and narrow terminals |
-| `reindeer`       | 9x4    | 2      | Gallop; the team is this sprite repeated |
-| `sleigh`         | 9x4    | 1      | Santa's hat peeks out |
-| `elf`            | 4x4    | 2      | Hammering |
-| `elf-saw`        | 6x4    | 2      | Sawing, for the workshop |
-| `present-*`      | 4x2 to 6x3 | 1  | Three or four wraps, so the pile looks varied |
-| `coal`           | 3x1    | 1      | |
-| `stocking`       | 4x4    | 1      | Holds the coal |
-| `workshop`       | ~40x12 | 1      | Pane backdrop, `pane-only` |
+| Sprite           | Size   | Frames | State | Notes |
+| ---------------- | ------ | ------ | ----- | ----- |
+| `tree`           | 9x6    | 3      | drawn | Nine lights chase red, gold, blue; the star twinkles |
+| `tree-small`     | 5x4    | 2      | drawn | For the `strip` band and narrow terminals |
+| `reindeer`       | 9x4    | 2      | drawn | Gallop; frosty breath, white tail; the team is this sprite repeated |
+| `sleigh`         | 11x4   | 1      | drawn | Santa's hat and rosy face, a present on board, gold runners |
+| `elf`            | 6x4    | 2      | drawn | Hammering (arm up, arm down) |
+| `present-a/b/c`  | 6x3, 4x3, 5x4 | 1 | drawn | Red/gold, green/red, blue/white; solid fills from the background layer |
+| `coal`           | 3x1    | 1      | drawn | |
+| `stocking`       | 5x4    | 1      | drawn | Holds the coal |
+| `elf-saw`        | 6x4    | 2      | P4    | Sawing, for the workshop |
+| `workshop`       | ~40x12 | 1      | P4    | Pane backdrop, `pane-only` |
 
 ## The scene
 
@@ -384,7 +401,8 @@ The snow `Backdrop` and optional bells (`bells: on`, macOS only, a short origina
 ourselves).
 
 **P7 Release.**
-LICENSE, version 1.0.0, a recorded demo (asciinema or a GIF) for the README, a tag so
+A listing icon (`plugin/.claude-plugin/icon.png`, square, 512 to 2048 px: the validator warns
+without one), version 1.0.0, a recorded demo (asciinema or a GIF) for the README, a tag so
 `go install ...@latest` resolves, then announce. Target: before December 1.
 
 ## Testing

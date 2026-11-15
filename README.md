@@ -61,8 +61,11 @@ When the turn ends, the team has gone and one more present sits under the tree:
 | The status line               | Presents delivered this session and this season                           |
 | `/santa workshop`             | A side pane with the whole workshop: an elf at a bench for every tool call in flight, the naughty-or-nice list and the season's count |
 
-On the desktop app the band draws as coloured text art (no animated snow; that's terminal-only). In VS Code's Claude panel only the working line changes, since Claude Code draws the rest of it itself; run `claude` in a terminal (VS Code's own works) for the whole show. There's
-a falling-snow backdrop behind the conversation there instead.
+On the desktop app the band draws as coloured text art (its animated snow is terminal-only), and
+snow falls behind the whole conversation instead: a winter night with pines, a lit cabin and the
+moon (a winter day under a light palette). The mobile app gets the same backdrop. In VS Code's
+Claude panel only the working line changes, since Claude Code draws the rest of it itself; run
+`claude` in a terminal (VS Code's own works) for the whole show.
 
 ## Install
 
@@ -107,7 +110,8 @@ Set in `/config` under santa-claudes, or in `settings.json` under `pluginConfigs
 | `charset` | `unicode`, `ascii`                  | `unicode`  | `ascii` for terminals that mangle block and braille characters |
 | `band`    | `scene`, `strip`, `off`             | `scene`    | `strip` is a one-row snow line instead of the full scene |
 | `elves`   | `on`, `off`                         | `on`       | Elf tags on tool rows                             |
-| `bells`   | `on`, `off`                         | `off`      | Sleigh bells when a long turn finishes (macOS only) |
+| `backdrop`| `on`, `off`                         | `on`       | Snow behind the conversation in the desktop and mobile apps. A session has one backdrop, so this replaces another plugin's; turn it off to keep yours |
+| `bells`   | `on`, `off`                         | `off`      | Sleigh bells when a turn of two minutes or more finishes (macOS only: Claude Code plays sounds there alone) |
 
 ## Status-line mode
 
@@ -162,10 +166,11 @@ The format is in [notes/plan.md](notes/plan.md#art-format). Characters must be o
 ## Developing
 
 ```
-go test ./...                                # includes a check that art.gen.ts matches art/
+go test ./...                                # includes checks that art.gen.ts and bells.wav are up to date
 go generate ./...                            # art/ -> plugin/hooks/art.gen.ts
 go run ./cmd/santa preview                   # every sprite, animated (Ctrl-C stops)
 go run ./cmd/santa preview -sheet tree       # every frame side by side; -light, -ascii, -plain
+go run ./cmd/santa bells                     # re-make plugin/sounds/bells.wav (synthesised, our own)
 claude --plugin-dir ./plugin                 # run Claude Code with your working copy
 claude plugin validate ./plugin
 claude plugin test ./plugin

@@ -112,3 +112,16 @@ func TestStatuslineRefusesAnUnknownSeason(t *testing.T) {
 		t.Fatalf("exit %d: %s", code, errs)
 	}
 }
+
+func TestBellsCheckAndWrite(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "sounds", "bells.wav")
+	if code, _, _ := runCmd("bells", "-o", out, "-check"); code != 1 {
+		t.Fatalf("-check on a missing file exited %d, want 1", code)
+	}
+	if code, _, errs := runCmd("bells", "-o", out); code != 0 {
+		t.Fatalf("write exited %d: %s", code, errs)
+	}
+	if code, _, errs := runCmd("bells", "-o", out, "-check"); code != 0 {
+		t.Fatalf("-check after a write exited %d: %s", code, errs)
+	}
+}

@@ -41,6 +41,8 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return cmdPreview(args[1:], stdout, stderr)
 	case "statusline":
 		return cmdStatusline(args[1:], stdout, stderr)
+	case "bells":
+		return cmdBells(args[1:], stdout, stderr)
 	case "help", "-h", "-help", "--help":
 		usage(stdout)
 		return 0
@@ -57,6 +59,7 @@ func usage(w io.Writer) {
   santa artgen  [-art dir] [-o file] [-check]     compile the art into the plugin
   santa preview [-art dir] [-sheet] [-light] [-ascii] [-plain] [sprite or file.art ...]
                                                   play sprites in the terminal (Ctrl-C stops)
+  santa bells   [-o file] [-check]                 synthesise the sleigh bells into the plugin
   santa statusline [-season s] [-ascii] [-plain] [-light] [-print-settings]
                                                   Claude Code's status line: reads its JSON on stdin
 

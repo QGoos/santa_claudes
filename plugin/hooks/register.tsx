@@ -48,6 +48,7 @@ import {
   statusText,
   type SeasonTally,
 } from './tally'
+import { BACKDROP_ID, backdropAlt, backdropSvg } from './backdrop'
 import { closingWord, elfLine, hash, LONG_TURN_MS, rewritesSpinner, spinnerWord } from './words'
 import { benchLine, composeShop, SHOP_ROWS, shopCols } from './workshop'
 import type { SantaClaudesBench } from '../types'
@@ -78,6 +79,8 @@ type Settings = {
   readonly palette: PaletteOption
   readonly band: BandOption
   readonly elves: boolean
+  readonly backdrop: boolean
+  readonly bells: boolean
   readonly options: PluginOptions
 }
 
@@ -200,14 +203,61 @@ async function status($: EngineInterface, settings: Settings): Promise<string> {
   ].join('\n')
 }
 
+/** Whether the session's theme is the one this load set. */
+type Scenery = { isOurs: boolean }
+
+/**
+ * The snow backdrop behind the conversation (desktop and mobile apps). There
+ * is one theme a session, so this replaces another plugin's: `backdrop: off`
+ * leaves it alone.
+ */
+async function showBackdrop($: EngineInterface, settings: Settings, scenery: Scenery): Promise<void> {
+  if (!settings.backdrop || !(await isShowing($, settings))) {
+    return
+  }
+  try {
+    // Night under a dark palette, a winter day under a light one; the surface
+    // frosts its panels over it so the text stays readable.
+    const { palette } = await lookFor($, settings)
+    await $.theme.set({ backdrop: { id: BACKDROP_ID, glass: { blur: 18, opacity: 0.62 }, colorScheme: palette } })
+    scenery.isOurs = true
+  } catch {
+    // No backdrop, and nothing else lost.
+  }
+}
+
+/** Takes the backdrop down, only if it is ours: a clear would wipe another plugin's theme. */
+async function hideBackdrop($: EngineInterface, scenery: Scenery): Promise<void> {
+  if (!scenery.isOurs) {
+    return
+  }
+  scenery.isOurs = false
+  try {
+    await $.theme.clear()
+  } catch {
+    // Already gone.
+  }
+}
+
+/** Sleigh bells, where the platform plays them (macOS); never in a turn's way. */
+async function ringBells($: EngineInterface): Promise<void> {
+  try {
+    await $.audio.play({ asset: 'sounds/bells.wav' })
+  } catch {
+    // No player, or no sound: the toast still says it.
+  }
+}
+
 /** /santa on or off. */
-async function switchTo($: EngineInterface, settings: Settings, off: boolean): Promise<string> {
+async function switchTo($: EngineInterface, settings: Settings, scenery: Scenery, off: boolean): Promise<string> {
   await update($, isOff, () => off)
   if (off) {
     $.ui.status(undefined)
+    await hideBackdrop($, scenery)
     return `${PLUGIN} is put away for this session. /santa on brings it back.`
   }
   await showTally($, settings)
+  await showBackdrop($, settings, scenery)
   return `${flake(settings.charset)} ${PLUGIN} is back. Ho ho ho.`
 }
 
@@ -276,6 +326,10 @@ async function recordTurn(
   } else if (durationMs >= LONG_TURN_MS) {
     $.ui.toast(`The sleigh's back! Delivered presents for ${formatDuration(durationMs)}.`)
   }
+  if (durationMs >= LONG_TURN_MS && settings.bells) {
+    // Not awaited: the clip plays on while the turn ends.
+    void ringBells($)
+  }
 }
 
 async function agentStarted($: EngineInterface, id: string): Promise<void> {
@@ -297,6 +351,8 @@ export const register: Register = (on, options) => {
     palette: asPaletteOption(options.palette),
     band: asBand(options.band),
     elves: options.elves !== 'off',
+    backdrop: options.backdrop !== 'off',
+    bells: options.bells === 'on',
     options,
   }
 
@@ -323,6 +379,7 @@ export const register: Register = (on, options) => {
   }
   /** Calls the engine gave no id: numbered so each still gets a bench. */
   let unnamedCalls = 0
+  const scenery: Scenery = { isOurs: false }
 
   on('session.start', async ($, e, next) => {
     await $.command.register({
@@ -333,13 +390,15 @@ export const register: Register = (on, options) => {
     // A reload starts here too: a call in flight across it can't be followed,
     // so the benches start empty.
     await update($, benches, () => [])
+    // A theme is display only and goes with the load that set it: set it here.
+    await showBackdrop($, settings, scenery)
     return next(e)
   })
 
   on('command.run', { command: 'santa' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
     if (arg === 'off' || arg === 'on') {
-      return { text: await switchTo($, settings, arg === 'off') }
+      return { text: await switchTo($, settings, scenery, arg === 'off') }
     }
     if (arg === 'list') {
       return { text: await listText($) }
@@ -475,6 +534,24 @@ export const register: Register = (on, options) => {
         <Text> </Text>
         <Text dimColor>{season}</Text>
       </Box>
+    )
+  })
+
+  // The backdrop behind the conversation (desktop and mobile apps): a night of
+  // falling snow, which the surface animates itself. Another plugin's is its own.
+  on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
+    if (e.props.plugin !== PLUGIN || e.props.id !== BACKDROP_ID || e.surface === 'terminal' || !(await isShowing($, settings))) {
+      return next(e)
+    }
+    const { Svg } = $.ui.resolve(e)
+    const look = await lookFor($, settings)
+    const motion = settings.motion
+    return (
+      <Svg
+        source={backdropSvg({ palette: look.palette, snow: settings.snow, motion, seed: hash(e.requestId) })}
+        alt={backdropAlt(look.palette)}
+        isInteractive
+      />
     )
   })
 

@@ -65,6 +65,13 @@
       "default": "on",
       "options": ["on", "off"]
     },
+    "backdrop": {
+      "type": "string",
+      "title": "Backdrop",
+      "description": "Falling snow behind the conversation in the desktop and mobile apps. It replaces another plugin's backdrop, so turn it off to keep yours.",
+      "default": "on",
+      "options": ["on", "off"]
+    },
     "bells": {
       "type": "string",
       "title": "Sleigh bells",

@@ -14,8 +14,22 @@ presents, all as text art) that anyone can install in one line, ready before Dec
 | **P0** starter sprites (10, see Starter sprites) | done 2026-11-14 |
 | **P0** plugin skeleton, marketplace file; `claude plugin validate` passes on both (2.1.322) | done 2026-11-14 |
 | **P0** GitHub Actions workflow | written, not yet run on GitHub |
-| **P0** type-check of the plugin with `tsc` | not run: needs the declarations the engine writes on first load, and Node |
-| P1 to P7                                | not started |
+| **P0** type-check of the plugin           | passes locally (TypeScript 6.0.3); not in CI, which lacks the engine's declarations |
+| **P1** words, countdown, `season`, `/santa`, `/santa on/off`; 22 plugin tests (`claude plugin test`) | done 2026-11-14 |
+| P1 in a live session                    | not yet seen: needs `claude --plugin-dir ./plugin` in a terminal |
+| P2 to P7                                | not started |
+
+### Engine rules learned building P1
+
+- `$` may only be passed to functions declared at the **top level** of a file (or imported from
+  one); a closure inside `register` that takes `$` stops the module loading. `claude plugin
+  validate` doesn't catch this; `claude plugin test` does.
+- The state contract (`types/index.d.ts`) is read literally: each value written out inside
+  `interface PluginState`, no aliases, and the file exports types and nothing else.
+- A `command.run` hook counts as answering its own command only when the command's name is a
+  literal at both `$.command.register` and the matcher.
+- In a test, a pass-through draws as an opaque `{ type: 'engine' }`; a test's own `ui.render` hook
+  beneath the plugin stands for the engine and can draw the props it was handed.
 
 ## Goals
 
@@ -284,8 +298,10 @@ taller than `maxRows`.
 
 ### The words
 
-`Spinner` word by `mode`, picked at random per turn from small lists, so a long turn doesn't
-flicker between words:
+`Spinner` word by `mode`, picked by a hash of the engine's own word for the turn (which it samples
+once a turn) and the instance, so the word holds through a turn, changes with the next one, and
+needs no state. On the desktop the word says what the step is doing (`Creating notes.md`), so
+there only its stand-in `Working` is rewritten. Built in `plugin/hooks/words.ts`:
 
 | Mode         | Words (samples) |
 | ------------ | --------------- |
@@ -297,12 +313,17 @@ flicker between words:
 
 `message` overrides (the engine's state text) are left alone: they carry real information.
 
-`TurnDuration` word: Wrapped, Delivered, Santa-clauded, Sleighed, Jingled, Decked, Gift-wrapped (a turn over two
-minutes always says *Delivered*).
+`TurnDuration` word: the engine draws `<word> for 3s`, so every word reads before "for": Wrapped,
+Santa-clauded, Sleighed, Jingled, Caroled, Gift-wrapped, Tinseled, Wassailed. A turn of two
+minutes or more always says *Delivered presents for 3m 4s*.
 
-`PromptHint.tail`: `* 41 sleeps till Christmas`, `* Christmas Eve!`, `* Merry Christmas!`,
-counting from the local date, and after Christmas `* 336 sleeps till Christmas` (or nothing,
-outside `season`).
+`PromptHint.tail`: `❄ 41 sleeps till Christmas` (`*` under `charset: ascii`), with *Christmas
+Eve!*, *Merry Christmas!*, *New Year's Eve!* and *Happy New Year!* on their days, counting local
+calendar days; nothing outside `season`. `december` and `advent` run on to Twelfth Night (Jan 6);
+Advent Sunday is the fourth Sunday before Christmas (Nov 29 in 2026).
+
+`/santa` prints the state, the countdown and the settings; `/santa off` and `/santa on` set a
+session flag every hook checks.
 
 ### Elves on tool rows (`ToolUse`)
 

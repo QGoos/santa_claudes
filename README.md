@@ -53,7 +53,7 @@ When the turn ends, the team has gone and one more present sits under the tree:
 | Claude Code moment            | santa_claudes                                                              |
 | ----------------------------- | ------------------------------------------------------------------------- |
 | The working line (`Sauteing...`) | Festive words that follow what Claude is doing: *Checking it twice* while it thinks, *Hammering in the workshop* while tools run, *Wrapping* while it writes |
-| The turn's closing line (`Baked for 3s`) | *Wrapped for 3s*, *Delivered in 1m 4s*, *Santa-clauded for 12s* |
+| The turn's closing line (`Baked for 3s`) | *Wrapped for 3s*, *Santa-clauded for 12s*, and after a long one *Delivered presents for 3m 4s* |
 | The band above the prompt     | A snowy scene: the tree, falling and settling snow, the present pile, and the reindeer team while a turn runs |
 | Tool calls                    | An elf takes each one; a failed call leaves coal in the stocking          |
 | Subagents                     | Each one running adds a reindeer to the team (up to the classic eight)    |

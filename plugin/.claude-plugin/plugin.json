@@ -1,6 +1,7 @@
 {
   "name": "santa-claudes",
   "version": "0.1.0",
+  "types": "./types/index.d.ts",
   "description": "Santa claudes your terminal: snow, a twinkling tree, reindeer, elves and presents, in coloured text art, while Claude works.",
   "author": { "name": "QGoos" },
   "homepage": "https://github.com/QGoos/santa_claudes",

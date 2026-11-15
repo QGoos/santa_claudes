@@ -35,3 +35,5 @@ jobs:
         run: claude plugin validate ./plugin
       - name: validate the marketplace
         run: claude plugin validate .
+      - name: test the plugin
+        run: claude plugin test ./plugin

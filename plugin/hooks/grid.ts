@@ -49,9 +49,20 @@ export function frameRows(sprite: Sprite, frame: number, look: Look): readonly s
 
 /**
  * Stamps a sprite's frame with its top-left at (x, top). A cell that is a
- * space with no background is transparent: what's beneath shows.
+ * space with no background is transparent: what's beneath shows. With
+ * `opaque`, a row's spaces between its first and last mark are drawn too, so
+ * a sprite in front reads as a solid silhouette (a reindeer's legs hide the
+ * bow of the present it flies past).
  */
-export function stamp(g: Grid, sprite: Sprite, frame: number, x: number, top: number, look: Look): void {
+export function stamp(
+  g: Grid,
+  sprite: Sprite,
+  frame: number,
+  x: number,
+  top: number,
+  look: Look,
+  opaque = false,
+): void {
   const f = sprite.frames[frame % sprite.frames.length]
   if (!f) {
     return
@@ -61,10 +72,15 @@ export function stamp(g: Grid, sprite: Sprite, frame: number, x: number, top: nu
     const glyphs = rows[dy] ?? ''
     const colors = f.colors[dy] ?? ''
     const background = f.background[dy] ?? ''
+    const first = opaque ? glyphs.search(/\S/) : -1
+    const last = opaque ? glyphs.trimEnd().length - 1 : -1
     for (let dx = 0; dx < sprite.w; dx++) {
       const ch = glyphs.charCodeAt(dx)
       const bgLetter = background[dx] ?? ' '
       if ((Number.isNaN(ch) || ch === SPACE) && bgLetter === ' ') {
+        if (first >= 0 && dx > first && dx < last) {
+          put(g, x + dx, top + dy, SPACE, DEFAULT_COLOUR, DEFAULT_COLOUR)
+        }
         continue
       }
       const bg = bgLetter === ' ' ? undefined : colourOf(bgLetter, look)

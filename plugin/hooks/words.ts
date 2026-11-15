@@ -99,3 +99,13 @@ export function rewritesSpinner(surface: string, word: string): boolean {
 export function closingWord(durationMs: number, seed: string): string {
   return durationMs >= LONG_TURN_MS ? longTurnWord : pick(closingWords, seed)
 }
+
+/** The line under a tool row: which elf has it, and how it went. */
+export function elfLine(toolUseId: string, isRunning: boolean, isErrored: boolean, charset: 'unicode' | 'ascii'): string {
+  const elf = pick(elfNames, toolUseId)
+  const face = charset === 'ascii' ? '(..)' : '(\u00b7\u00b7)'
+  if (isRunning) {
+    return `${face} ${elf} is on it`
+  }
+  return isErrored ? `(@) ${elf} left coal` : `[=] ${elf} wrapped it`
+}

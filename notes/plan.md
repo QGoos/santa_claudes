@@ -17,8 +17,9 @@ presents, all as text art) that anyone can install in one line, ready before Dec
 | **P0** type-check of the plugin           | passes locally (TypeScript 6.0.3); not in CI, which lacks the engine's declarations |
 | **P1** words, countdown, `season`, `/santa`, `/santa on/off`; 22 plugin tests (`claude plugin test`) | done 2026-11-14 |
 | **P2** the band: snow scene (Raster + blit) on the terminal, coloured text on the desktop, strip, `snow`/`motion`/`colour`/`palette`/`band` options; 47 plugin tests | done 2026-11-15 |
-| P1 and P2 in a live session             | not yet seen: needs `claude --plugin-dir ./plugin` in a terminal |
-| P3 to P7                                | not started |
+| **P3** presents and the sleigh, the reindeer team (with subagents), coal and the stocking, elves on tool rows, tally, status line, toasts; 66 plugin tests | done 2026-11-15 |
+| P1 to P3 in a live session              | not yet seen: needs `claude --plugin-dir ./plugin` in a terminal |
+| P4 to P7                                | not started |
 
 ### Engine rules learned building P1 and P2
 
@@ -290,12 +291,32 @@ P3 adds the pile and the team to the same picture:
   the ground in four depths (`_ ▁ ▂ ▃`, ASCII `_ . - =`), land on the tree and rest above it
   for 5 to 12 seconds, and melt slowly while it snows so the drift stays uneven. Seeded by the
   band's id, so a redraw or a test sees the same storm.
-- **Under and beside the tree (P3):** the present pile, one present per finished turn, sprites
-  chosen by a hash of the turn so the pile is stable across redraws. Once it reaches the width
-  budget (about a quarter of the band), the next finished turn sends the sleigh to collect it:
-  the team crosses, the pile goes, a toast says how many were delivered.
-- **Across the band, while `isWorking` (P3):** the team gallops right to left and loops, one
-  reindeer plus one per running subagent, eight at most, sleigh at the back.
+- **Beside the tree (built in P3):** the present pile, one present per answered main turn (an
+  aborted, refused or errored turn leaves none), its wrapping picked by a hash of the turn's id.
+  It holds ten, or as many as fit between the tree and the stocking's corner, and snow settles on
+  it. The turn that would overflow it sends the sleigh: the pile is collected, that turn's present
+  starts a new one, and a toast says "Santa took 10 presents. Ho ho ho."
+- **Across the sky, while `isWorking` (built in P3):** the team takes off from the right and flies
+  left at 9 columns a second, looping; one reindeer plus one per running subagent (counted from
+  `turn.start` and `turn.complete` carrying an `agentId`), eight at most, reins between them, the
+  sleigh at the back. When the turn ends the team finishes the lap it's on, then lands. The team
+  is drawn as opaque silhouettes, so it reads as flying in front of the pile rather than tangling
+  with it. On the desktop, which draws one still frame, the team hangs a third of the way across
+  while Claude works.
+- **At the right (built in P3):** once a tool call has errored, a stocking hangs there with the
+  coal under it (`(@)x3` for three).
+
+A frame from P3, ten presents, two lumps of coal and two subagents running:
+
+```
+    **                   Y Y       Y Y       Y Y           /\* ·                              •
+    /o\                 ~(o_)____-~(o_)____-~(o_)____-  _ (oo)[#] •                            [==]·
+  ·/o.o\·          ·    _o(____)~·  (____)~·  (____)~· ( \_____/     ·         ·  ·          ·  | |
+  /.o.o.\   _\/_   \/  |  /\  /\/_  /\  /\ \/·/\  /\·_\/~=====~|  _\/_                  ·      _/ |
+ /o.o.o.o\ |_||_| [||]*|===| |_||_| |===| [||] [||] |_||_| |===| |_||_|                       (___/
+    |_|    |_||_| [||] |___| |_||_| |___| [||] [||] |_||_| |___| |_||_|                       (@)x2
+▂▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▃▁▁▁▂▃▁▁▁▁▁▂▁▁▁▁▁▁▁▁▁▁▁▁▂▁▁▁▁▃▁▁▁▁▃▁▁▁▁▁▁▂▁▁▁▁▁▁▁▁▁▁▁▁▁▃▃▃▂▃▁▂▂▁▁▁▁▂▁▃▃▂▃▃▁▂▂▂▁▂▃▁▃
+```
 
 **How it's drawn on the terminal.** One `Raster` the width of the band, composed into a cell grid
 and repainted with `$.ui.blit` on a `$.clock.every` timer: 10 fps under `full`, 4 under `calm`
@@ -347,9 +368,10 @@ session flag every hook checks.
 
 ### Elves on tool rows (`ToolUse`)
 
-Under each tool row, dim: `(..) Tinsel is on it` while running, then `[=] wrapped` on success or
-`(coal)` on error. Elf names come from a fixed list, assigned per tool call by hash so a re-render
-keeps the same elf.
+Built in P3. Under each tool row, dim: `(··) Tinsel is on it` while running (`(..)` in ASCII),
+then `[=] Tinsel wrapped it` on success or `(@) Tinsel left coal` on error; nothing for an
+interrupted call. Elf names come from a fixed list, assigned per tool call by hash so a re-render
+keeps the same elf. Drawn on every surface (mobile shows it as one quiet line under the row).
 
 **The elves** (invented for this project; deliberately none from films, TV specials or the
 lists that circulate online, which mostly come from them):
@@ -369,16 +391,24 @@ any coal. It closes like any pane (Esc or ctrl+x x).
 
 ### Tally
 
-`$.state` (session): presents, coal, per-tool counts, pile, team size.
-`$.store` (across sessions): the season's presents, keyed by the season's year (a season runs
-Dec 26 to Dec 25), so it resets after Christmas. The status line shows
-`* 12 presents today | 1,204 this season`.
+`$.state` (session, built in P3): `pile` (the presents' seeds), `tally` (presents, coal, what the
+sleigh collected, and per tool its wrapped and coal counts, for `/santa list`), `agents` (the
+subagents running). The band reads them while drawing, so a change redraws it with nothing else
+to call. A `tool.call` counts after the call has run and never stands in its way: its hook has a
+`.catch` that hands the call on. A refused call (`deny`) is neither a present nor coal.
+`/santa off` counts nothing.
+
+The status line shows `❄ 12 presents, 1 lump of coal` (built). `$.store` (across sessions, P4):
+the season's presents, keyed by the season's year (a season runs Dec 26 to Dec 25), so it resets
+after Christmas, added to the status line as `1,204 this season`.
 
 ### Toasts
 
-- After a turn over two minutes: "The sleigh's back! Delivered in 3m 12s."
-- When the pile is collected: "Santa took 9 presents. Ho ho ho."
-- Never more than one toast per turn.
+Built in P3:
+
+- After a turn of two minutes or more: "The sleigh's back! Delivered presents for 3m 12s."
+- When the pile is collected: "Santa took 10 presents. Ho ho ho."
+- Never more than one toast per turn (the collection wins).
 
 ## Options (`userConfig`)
 

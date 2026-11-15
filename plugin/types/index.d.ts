@@ -1,15 +1,31 @@
 // santa-claudes' state contract: every $.state value the hooks module names.
-// `claude plugin validate` reads this interface literally, so each value is
-// written out here rather than through an alias.
+// `claude plugin validate` reads the PluginState keys literally, so each one
+// is written out here.
+
+/** One tool's calls this session: wrapped (fine) or coal (errored). */
+export type SantaClaudesToolTally = { wrapped: number; coal: number }
+
+/** The session's tally. */
+export type SantaClaudesTally = {
+  /** Answered turns: one present each. */
+  presents: number
+  /** Tool calls that errored: one lump each. */
+  coal: number
+  /** Presents the sleigh has collected from the pile. */
+  delivered: number
+  tools: Record<string, SantaClaudesToolTally>
+}
 
 declare module 'claude-code' {
   interface PluginState {
     'santa-claudes': {
-      /** Session state: /santa off sets it, /santa on clears it. */
+      /** /santa off sets it, /santa on clears it. */
       isOff: boolean
+      /** The presents under the tree, oldest first, as seeds that pick their wrapping. */
+      pile: Shaped<number[]>
+      tally: Shaped<SantaClaudesTally>
+      /** Subagents running now: one more reindeer each. */
+      agents: Shaped<string[]>
     }
   }
 }
-
-/** The session state, for code that reads it whole. */
-export type SantaClaudesState = { isOff: boolean }

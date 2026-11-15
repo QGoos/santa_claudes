@@ -1,0 +1,416 @@
+# santa_claude build plan
+
+Written 2026-11-14. Goal: a Christmas skin for Claude Code (trees, snow, reindeer, elves,
+presents, all as text art) that anyone can install in one line, ready before December.
+
+## Where things stand
+
+| Piece                                   | State                    |
+| --------------------------------------- | ------------------------ |
+| Go module `github.com/QGoos/santa_claude`, `cmd/santa` placeholder | done |
+| Colour design (palette, art layers, options) | planned below |
+| README                                  | done (describes the finished thing) |
+| Everything else in this plan            | not started              |
+
+## Goals
+
+1. **Skin the moments a person watches while Claude works**: the working line, the turn's
+   closing line, the band above the prompt, tool rows, the hint under the prompt, the status line.
+2. **One-line install for anyone**: a public marketplace in this repository.
+3. **Art that anyone can contribute** without reading the plugin code.
+4. **Polite**: it never slows a turn, never changes what the model reads or does, respects
+   narrow terminals and reduced motion, and switches off with one command.
+
+## Non-goals
+
+- **No Santa persona.** The model's system prompt, tools and permissions are untouched. A skin
+  that makes Claude say "ho ho ho" in a code review is a skin people uninstall.
+- No network, no telemetry, no accounts.
+- No Rudolph. The red-nosed reindeer is a trademarked character; the poem's eight (Dasher,
+  Dancer, Prancer, Vixen, Comet, Cupid, Donner, Blitzen) are folklore and fair game.
+- No recreations of existing Christmas cartoons or their characters.
+
+## How Claude Code lets us do this
+
+Claude Code loads **hook-module plugins**: a TypeScript module exporting
+`register(on, options)`, with `ui.render` hooks that rewrite or replace what the interface
+draws. Everything below was checked against the type declarations of Claude Code 2.1.322. The
+API is early access and moves between releases (see Risks).
+
+| Component / API     | What it is                                           | What we do with it |
+| ------------------- | ---------------------------------------------------- | ------------------ |
+| `Spinner`           | The working line. Props `word`, `message`, `suffix`, `mode` (`thinking`, `requesting`, `tool-input`, `tool-use`, `responding`) | Rewrite `word` per mode; keep the engine's elapsed time and tokens by rewriting rather than replacing |
+| `TurnDuration`      | `Baked for 3s`. Props `word`, `durationMs`           | Rewrite `word` to a festive past tense |
+| `AbovePrompt`       | The band above the prompt. `maxRows`, `bodyColumns`, `isWorking`, `isCollapsed`, `hasSurvey` | The main scene. Yield to surveys; size to `bodyColumns` |
+| `Raster` + `$.ui.blit` | Terminal-only cell grid (glyph + fg + bg per cell), repainted in place without a redraw, up to ~60 fps | Falling snow and twinkling lights |
+| `ToolUse`           | A tool call's row; `await next(e)` keeps the engine's row | A dim elf tag under the row |
+| `tool.call` event   | Every tool call; `await next(e)` gives the result (`isError`) | Count presents and coal; feed the workshop |
+| `PromptHint`        | The hint line; `tail` appends dim text and keeps the engine's pills | Christmas countdown |
+| `Pane` + `$.ui.open`| A framed side region, docked in fullscreen           | The workshop |
+| `$.command.register` + `command.run` | Slash commands                      | `/santa ...` |
+| `$.ui.status`, `$.ui.toast` | Status-line entry, toast                     | Tally; "The sleigh's back!" after long turns |
+| `$.theme.set` + `Backdrop` | Desktop/mobile only: a scene behind the conversation | Snow backdrop on the desktop app |
+| `$.audio.play`      | Plays a file of the plugin's; macOS only (Windows and Linux terminals play nothing) | Optional sleigh bells |
+| `$.state`, `$.store`| Session state; state across sessions                 | Session tally; season tally |
+| `$.clock.every`     | Timers                                               | Animation ticks |
+| `userConfig`        | Options shown in `/config`                           | The options table in the README |
+| `turn.complete`, `prompt.submit`, subagent events | Turn and agent lifecycle | Presents, team size |
+
+**Surfaces.** The terminal gets everything. Desktop and VS Code get the word rewrites, the band
+as plain `Text` art (no `Raster` there; it draws as an empty fragment, so we branch on
+`e.surface`), the pane and the backdrop. Mobile draws tool rows as one quiet line; we leave it
+mostly alone.
+
+## Architecture
+
+```
+santa_claude/
+  .claude-plugin/marketplace.json    the marketplace: one entry, source "./plugin"
+  plugin/                            what users install (TypeScript, no build step)
+    .claude-plugin/plugin.json       name "santa-claude", userConfig options
+    hooks/hooks.json                 { "modules": ["./register.tsx"] }
+    hooks/register.tsx               wires events to the pieces below
+    hooks/words.ts                   spinner and closing-line vocabularies
+    hooks/scene.tsx                  the band: layout, Text fallback, Raster mount
+    hooks/snow.ts                    snow particles, settling, cell encoding
+    hooks/workshop.tsx               the pane
+    hooks/tally.ts                   presents, coal, season counter
+    hooks/calendar.ts                countdown and season windows
+    hooks/art.gen.ts                 GENERATED from art/ (never hand-edited)
+    hooks/*.test.ts(x)               `claude plugin test`
+    types/index.d.ts                 the $.state contract
+    sounds/bells.wav                 optional
+  art/                               every sprite as text (the source of truth)
+  cmd/santa/                         the Go CLI
+  internal/art/                      art parser, validator, TS emitter
+  internal/statusline/               status-line mode
+  internal/preview/                  terminal player for art and scenes
+  notes/plan.md                      this file
+```
+
+**Why Go and TypeScript.** The plugin has to be TypeScript: that's the only language Claude Code
+loads hooks in, and it runs with no Node, so it can't shell out to a helper on every frame. Go
+earns its place around it: it owns the art pipeline (parse, check, emit TS), a previewer that
+plays art and scenes without starting Claude Code, the status-line mode, and CI checks. Users who
+only install the plugin never need Go.
+
+**Why the plugin lives in `plugin/`.** A marketplace entry's folder is what gets copied on
+install. Keeping it separate means users get the plugin, not the Go source and notes.
+
+## Art format
+
+One file per sprite in `art/`, named `<sprite>.art`. Plain UTF-8, LF endings.
+
+```
+name: reindeer
+anchor: bottom-left          # where the sprite sits when placed
+fps: 4                       # frame rate when animated; omitted = still
+
+=== frame
+ Y Y
+~(o_)____
+  (____)~
+  /\  /\
+=== frame
+ Y Y
+~(o_)____
+  (____)~
+  |\  /|
+=== colors
+ b b
+w(wr)wwww
+  (wwww)w
+  bb  bb
+```
+
+- A `frame` block is a picture; frames play in order. All frames of a sprite are the same width
+  and height (padded with spaces; the validator pads and warns).
+- A `colors` block is optional and applies to every frame: one letter per character, from the
+  palette below. A space means "default foreground"; a missing `colors` block means all default.
+  A sprite may also have one `colors` block per frame (`=== colors 2`) for blinking lights.
+- A `background` block is optional and works the same way for each cell's background. A space
+  means transparent: whatever is behind the sprite shows through (the sky, snow, another sprite).
+  This is what makes solid art possible: a present drawn as a filled red box with a gold ribbon
+  through it, rather than an outline.
+- `ascii` blocks (`=== ascii`, `=== ascii 2`) give a fallback frame for `charset: ascii`. Without
+  one, the validator requires the frames to be plain ASCII already.
+
+A present with both layers:
+
+```
+=== frame
+ _\/_
+|_||_|
+|_||_|
+=== colors
+ yyyy
+wwyyww
+wwyyww
+=== background
+      
+rryyrr
+rryyrr
+```
+
+### Colour
+
+Colour is first-class, not decoration on top. Every surface takes it:
+
+- **Terminal `Raster`:** each cell has a 24-bit foreground and background (`0x00RRGGBB`, or the
+  terminal's default). The terminal paints 1,024 distinct colour pairs at once and maps the rest
+  to the nearest, which is plenty for a scene (the starter palette has 11 colours).
+- **`Text` everywhere else:** `color` and `backgroundColor` take hex. The fallback groups each
+  row into runs of one colour pair and emits one `Text` per run, so the desktop band is in colour
+  too, just not animated.
+
+**Palette.** Letters used in `colors` and `background`, with values for dark and light terminals:
+
+| Letter | Name        | Dark      | Light     |
+| ------ | ----------- | --------- | --------- |
+| `r`    | red         | `#e63946` | `#c1121f` |
+| `g`    | green       | `#2dc653` | `#1f8a3a` |
+| `G`    | dark green  | `#1b5e20` | `#14461a` |
+| `y`    | gold        | `#ffd166` | `#b8860b` |
+| `w`    | white       | `#f8f9fa` | `#6c757d` |
+| `s`    | snow        | `#dbe9f6` | `#8aa4bf` |
+| `b`    | brown       | `#8b5a2b` | `#6f4518` |
+| `k`    | coal        | `#495057` | `#212529` |
+| `p`    | pink        | `#ff8fab` | `#d6336c` |
+| `u`    | blue        | `#4dabf7` | `#1c64b0` |
+| `o`    | orange      | `#ff9f1c` | `#d9480f` |
+
+Snow and white change the most, so they stay visible on a white background. The light column is
+picked when the person's Claude Code theme is a light one (read through `$.settings`; where the
+build doesn't say, the `palette` option decides). One table in `internal/art` holds the values
+and is emitted into `art.gen.ts`, so contributors pick letters and never hex.
+
+**Tree lights** cycle through three `colors` blocks (red, gold, blue), and the star pulses
+between gold and white. **Snow** is drawn in snow colour on the default background, never a
+fill, so the band always sits on the person's own terminal background.
+
+**`colour` option:** `full` (the palette), `soft` (the same hues, toned down 40% toward the
+background, for people who find full colour loud), `mono` (no colour at all: the theme's own
+text colour, with `dim` for snow, which also covers terminals with no colour).
+
+**What `santa check` enforces:**
+
+- every character is one printable, width-1 Basic Multilingual Plane code point (`Raster`
+  refuses anything else, so emoji are out);
+- frames of a sprite share a size; colour blocks match it;
+- colour and background letters are in the palette, and both blocks match the frame's size;
+- non-ASCII frames have an `ascii` fallback;
+- no sprite is taller than 6 rows (the band's budget) unless tagged `pane-only: true`.
+
+**Emitting.** `go generate ./...` runs `cmd/santa artgen`, which writes `plugin/hooks/art.gen.ts`:
+each sprite as `{ w, h, fps, frames: string[][], colors: string[][], background: string[][], ascii?: string[][] }`
+(colour letters, resolved to RGB at draw time so the palette can follow the theme), plus the
+palette table. CI
+fails if the committed file differs from a fresh generate.
+
+### Starter sprites
+
+| Sprite           | Size   | Frames | Notes |
+| ---------------- | ------ | ------ | ----- |
+| `tree`           | 9x6    | 3      | Lights cycle through three colour blocks; star on top |
+| `tree-small`     | 5x4    | 2      | For the `strip` band and narrow terminals |
+| `reindeer`       | 9x4    | 2      | Gallop; the team is this sprite repeated |
+| `sleigh`         | 9x4    | 1      | Santa's hat peeks out |
+| `elf`            | 4x4    | 2      | Hammering |
+| `elf-saw`        | 6x4    | 2      | Sawing, for the workshop |
+| `present-*`      | 4x2 to 6x3 | 1  | Three or four wraps, so the pile looks varied |
+| `coal`           | 3x1    | 1      | |
+| `stocking`       | 4x4    | 1      | Holds the coal |
+| `workshop`       | ~40x12 | 1      | Pane backdrop, `pane-only` |
+
+## The scene
+
+### The band (`AbovePrompt`)
+
+Five rows of scene plus the ground line, at most `maxRows`, laid out across `bodyColumns`:
+
+```
+   *        .      *    .         .       *        .        *       .
+  /.\   .     *        .    Y Y         Y Y         Y Y          *    .
+ /o.*\      .     *       ~(o_)____   ~(o_)____   ~(o_)____  \_____/
+/.*o.o\  .   _\/_     .      (____)~     (____)~     (____)~~~|_____|
+  |_|  [#]  |_||_| [=]       /\  /\      /\  /\      /\  /\    O   O
+=======================================================================
+```
+
+- **Left:** the tree, lights cycling at the sprite's fps.
+- **Under and beside the tree:** the present pile, one present per finished turn, sprites chosen
+  by a hash of the turn so the pile is stable across redraws. Once it reaches the width budget
+  (about a quarter of the band), the next finished turn sends the sleigh to collect it: the team
+  crosses, the pile goes, a toast says how many were delivered.
+- **Across the band, while `isWorking`:** the team gallops right to left and loops, one reindeer
+  plus one per running subagent, eight at most, sleigh at the back.
+- **Everywhere:** snow. Particles drift down with a little sideways wobble and settle on the
+  ground line, the tree's tiers and the tops of presents. Settled snow thins slowly when idle so
+  the ground doesn't fill.
+
+**How it's drawn on the terminal.** The static layer (tree, pile, ground) and the snow share one
+`Raster` the width of the band. The scene is composited into a cell buffer in TypeScript and
+pushed with `$.ui.blit`; a full redraw happens only when the layout changes (resize, pile
+changes, band collapsed or expanded). Tick rate: 10 fps for `full`, 4 for `calm`, none for `off`.
+While idle the snow keeps falling for a few seconds, settles, then the timer stops, so an idle
+session costs nothing.
+
+**Elsewhere.** On desktop and VS Code the band returns `Text` art in colour (tree, pile, a line of
+`*` snow, one `Text` per colour run), redrawn on events only, never on a timer.
+
+**Narrow terminals.** Under 50 columns the band drops to the `strip` layout (a one-row snow line
+and `tree-small`); under 30 it draws nothing and passes.
+
+**Manners.** Pass to `next(e)` when `hasSurvey`; skip all timers while `isCollapsed`; never draw
+taller than `maxRows`.
+
+### The words
+
+`Spinner` word by `mode`, picked at random per turn from small lists, so a long turn doesn't
+flicker between words:
+
+| Mode         | Words (samples) |
+| ------------ | --------------- |
+| `thinking`   | Checking it twice, Making a list, Consulting the elves, Reading letters to Santa |
+| `requesting` | Harnessing the reindeer, Warming up the sleigh, Feeding the reindeer |
+| `tool-input` | Writing to the North Pole, Addressing the tag |
+| `tool-use`   | Hammering in the workshop, Sawing toys, Painting the rocking horse, Testing the toys |
+| `responding` | Wrapping, Tying the bow, Stuffing stockings, Dashing through the snow |
+
+`message` overrides (the engine's state text) are left alone: they carry real information.
+
+`TurnDuration` word: Wrapped, Delivered, Sleighed, Jingled, Decked, Gift-wrapped (a turn over two
+minutes always says *Delivered*).
+
+`PromptHint.tail`: `* 41 sleeps till Christmas`, `* Christmas Eve!`, `* Merry Christmas!`,
+counting from the local date, and after Christmas `* 336 sleeps till Christmas` (or nothing,
+outside `season`).
+
+### Elves on tool rows (`ToolUse`)
+
+Under each tool row, dim: `(..) Tinsel is on it` while running, then `[=] wrapped` on success or
+`(coal)` on error. Elf names come from a fixed list, assigned per tool call by hash so a re-render
+keeps the same elf. Off with `elves: off`. A tool row's own drawing is always kept via
+`await next(e)`; the tag is only added beneath.
+
+### The workshop pane
+
+`/santa workshop` opens it: the `workshop` backdrop sprite, one bench per tool call in flight with
+its elf animating, the session's nice list (tools that succeeded, counts) and the stocking with
+any coal. It closes like any pane (Esc or ctrl+x x).
+
+### Tally
+
+`$.state` (session): presents, coal, per-tool counts, pile, team size.
+`$.store` (across sessions): the season's presents, keyed by the season's year (a season runs
+Dec 26 to Dec 25), so it resets after Christmas. The status line shows
+`* 12 presents today | 1,204 this season`.
+
+### Toasts
+
+- After a turn over two minutes: "The sleigh's back! Delivered in 3m 12s."
+- When the pile is collected: "Santa took 9 presents. Ho ho ho."
+- Never more than one toast per turn.
+
+## Options (`userConfig`)
+
+As in the README: `season`, `snow`, `motion`, `colour`, `palette`, `charset`, `band`, `elves`,
+`bells`. Each is a
+string field with `options`, so `/config` shows a picker. Changing one reloads the module with the
+new values; the scene redraws and `$.state` survives.
+
+`/santa off` is session-only: it sets a state flag every hook checks and passes through on.
+
+## Status-line mode (Go)
+
+`santa statusline` reads Claude Code's status-line JSON on stdin and prints one festive line: the
+model, the countdown, a little snow, and the session's cost if present. It has no access to the
+plugin's tally (separate processes), so it shows only what the JSON carries.
+`santa statusline --print-settings` prints the `statusLine` settings block; it never edits
+`settings.json` itself.
+
+This is also the fallback for people on a Claude Code version without hook modules.
+
+## Phases
+
+Each phase ends with something a person can install and enjoy.
+
+**P0 Foundations.**
+`cmd/santa` subcommands `check`, `artgen`, `preview` (`preview` plays sprites in colour with
+24-bit ANSI escapes, `--light` for the light palette); `internal/art` parser, validator, emitter
+with tests; the starter sprites; plugin skeleton (manifest, empty hooks module, marketplace file)
+that loads and validates; GitHub Actions running `go test`, `go vet`, `santa check`, the
+generate-diff check, and `claude plugin validate` / `claude plugin test` if the CLI installs in CI
+without signing in.
+*Done when:* `claude --plugin-dir ./plugin` loads cleanly and `santa preview art/tree.art` twinkles.
+
+**P1 Words.**
+Spinner and TurnDuration rewrites, the countdown tail, `season` and `/santa on|off`.
+*Done when:* a turn reads *Checking it twice... (8s)* then *Wrapped for 14s*, and tests cover
+every mode and the season windows.
+
+**P2 The band.**
+Layout, the `Raster` scene with snow, settling and the tree; coloured Text fallback for desktop;
+narrow layouts; `snow`, `motion`, `colour`, `palette`, `charset`, `band` options; timer stops
+when idle.
+*Done when:* snow falls while working, settles when idle, the timer is provably stopped when idle
+(test on the mocked clock), and a 40-column terminal gets the strip.
+
+**P3 Presents, reindeer and elves.**
+The pile, the team (with subagents), the sleigh collection, elf tags on tool rows, coal, toasts,
+the session tally and status entry.
+*Done when:* ten turns build a pile, the eleventh calls the sleigh, a failing Bash call leaves
+coal, and a run with two subagents shows three reindeer.
+
+**P4 Workshop and commands.**
+`/santa`, `/santa list`, `/santa workshop`; the season tally in `$.store`.
+*Done when:* the pane opens, animates benches for in-flight tools, and closes cleanly.
+
+**P5 Status-line mode.**
+`santa statusline` and `--print-settings`, with golden-output tests.
+
+**P6 Desktop extras.**
+The snow `Backdrop` and optional bells (`bells: on`, macOS only, a short original sound we make
+ourselves).
+
+**P7 Release.**
+LICENSE, version 1.0.0, a recorded demo (asciinema or a GIF) for the README, a tag so
+`go install ...@latest` resolves, then announce. Target: before December 1.
+
+## Testing
+
+- **Go:** table tests for the parser and validator (every rule has a failing fixture), golden
+  tests for `artgen` output and the status line.
+- **Plugin:** `claude plugin test ./plugin`, using the kit's mocked clock and `mount`:
+  - each component's hook on `terminal` and `desktop` (`for` over both, per the kit's guidance);
+  - spinner words per mode; `message` untouched;
+  - the band yields to `hasSurvey`, fits `maxRows` and `bodyColumns`, picks strip under 50 columns;
+  - snow timer runs while working, stops a few seconds after idle, never runs while collapsed;
+  - tally counts across `tool.call` results with and without `isError`;
+  - options: each value changes what's drawn; `/santa off` passes everything through.
+- **By eye:** a short checklist in `notes/` for a real terminal on Windows Terminal, macOS
+  Terminal and one Linux terminal, light and dark themes.
+
+## Risks
+
+| Risk | What we do |
+| ---- | ---------- |
+| The hook-module API is early access and changes between releases | Keep to the components above; state the minimum Claude Code version in the README; CI validates against the current CLI; one place (`register.tsx`) touches the engine directly |
+| A bad hook breaks someone's session | A failing hook is skipped by the engine, never fatal; we still wrap each draw so a bug falls back to `next(e)` |
+| Animation costs CPU or flickers | `blit`, not redraws; 10 fps cap; timers stop when idle or collapsed; `motion: off` |
+| Characters render at the wrong width in some terminals | Width-1 BMP only (checked); `charset: ascii` fallback for every sprite |
+| Colour clashes with light themes | A light column for every palette colour; snow drawn on the default background, never a fill; `colour: soft` and `mono` |
+| Terminals without 24-bit colour | The terminal maps to its nearest colours; `colour: mono` if that looks wrong |
+| No sound on Windows/Linux | Bells default off and are documented as macOS-only |
+| The name: "Claude" is Anthropic's trademark | The not-affiliated note in the README; your call whether to ask or rename before a wide announcement |
+
+## Open decisions (owner)
+
+1. **License.** MIT is the usual pick for a small public fun project.
+2. **The plugin's install name.** Planned as `santa-claude` (plugin names are lowercase with
+   hyphens); the repository stays `santa_claude`.
+3. **Default `season`.** Planned `always`, since installing it is already a choice; `december`
+   is the gentler default if you expect people to leave it on all year.
+4. **Elf names.** A list of about twenty invented names; happy to draft them, or you pick.
+5. **How public before release.** The repository is public now; the README already says it's in
+   development.

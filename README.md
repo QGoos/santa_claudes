@@ -1,7 +1,7 @@
 ```
                          *
                         /.\
-                       /o..\        S A N T A   C L A U D E
+                       /o..\        S A N T A   C L A U D E S
                        /..o\
                       /.o..o\       a Christmas skin for Claude Code
                      /o..o...\
@@ -10,13 +10,15 @@
             ==================================================
 ```
 
-# santa_claude
+# santa_claudes
+
+*Santa claudes your terminal.*
 
 **Christmas for your terminal while Claude works.** In full colour: snow falls above your prompt,
 the tree's red, gold and blue lights twinkle, a reindeer team crosses the screen while a turn runs, elves pick up each tool
 call, and every finished turn leaves a present under the tree. Errors get a lump of coal.
 
-It's a skin, not a personality. Claude answers exactly as it would without it: santa_claude
+It's a skin, not a personality. Claude answers exactly as it would without it: santa_claudes
 changes only what Claude Code draws, never what the model reads, which tools it runs or what it
 may do.
 
@@ -48,10 +50,10 @@ When the turn ends, the team has gone and one more present sits under the tree:
 
 ## What changes
 
-| Claude Code moment            | santa_claude                                                              |
+| Claude Code moment            | santa_claudes                                                              |
 | ----------------------------- | ------------------------------------------------------------------------- |
 | The working line (`Sauteing...`) | Festive words that follow what Claude is doing: *Checking it twice* while it thinks, *Hammering in the workshop* while tools run, *Wrapping* while it writes |
-| The turn's closing line (`Baked for 3s`) | *Wrapped for 3s*, *Delivered in 1m 4s*, *Sleighed for 12s*     |
+| The turn's closing line (`Baked for 3s`) | *Wrapped for 3s*, *Delivered in 1m 4s*, *Santa-clauded for 12s* |
 | The band above the prompt     | A snowy scene: the tree, falling and settling snow, the present pile, and the reindeer team while a turn runs |
 | Tool calls                    | An elf takes each one; a failed call leaves coal in the stocking          |
 | Subagents                     | Each one running adds a reindeer to the team (up to the classic eight)    |
@@ -67,18 +69,18 @@ a falling-snow backdrop behind the conversation there instead.
 At a Claude Code prompt:
 
 ```
-/plugin install santa-claude --marketplace QGoos/santa_claude
+/plugin install santa-claudes --marketplace QGoos/santa_claudes
 ```
 
 Answer `y` to add the marketplace, then pick a scope (user scope gives you Christmas in every
 session). From a shell:
 
 ```
-claude plugin install santa-claude --marketplace QGoos/santa_claude
+claude plugin install santa-claudes --marketplace QGoos/santa_claudes
 ```
 
 In the desktop app, click **+** next to the prompt box, then **Plugins**, **Add marketplace**
-with `QGoos/santa_claude`, then **Add plugin**.
+with `QGoos/santa_claudes`, then **Add plugin**.
 
 You need a Claude Code version that loads hook-module plugins.
 
@@ -93,7 +95,7 @@ You need a Claude Code version that loads hook-module plugins.
 
 ## Options
 
-Set in `/config` under santa-claude, or in `settings.json` under `pluginConfigs`:
+Set in `/config` under santa-claudes, or in `settings.json` under `pluginConfigs`:
 
 | Option    | Values                              | Default    |                                                   |
 | --------- | ----------------------------------- | ---------- | ------------------------------------------------- |
@@ -113,7 +115,7 @@ If you just want a festive status line, or your Claude Code doesn't load hook-mo
 plugins, the `santa` binary can draw one:
 
 ```
-go install github.com/QGoos/santa_claude/cmd/santa@latest
+go install github.com/QGoos/santa_claudes/cmd/santa@latest
 santa statusline --print-settings
 ```
 
@@ -150,9 +152,9 @@ compiles and checks the art, previews scenes without Claude Code, and draws the 
 
 ## Not affiliated
 
-santa_claude is a fan project. It isn't made or endorsed by Anthropic. Santa, his reindeer and
+santa_claudes is a fan project. It isn't made or endorsed by Anthropic. Santa, his reindeer and
 his elves belong to everyone.
 
 ## License
 
-To be decided before the first release.
+[MIT](LICENSE).

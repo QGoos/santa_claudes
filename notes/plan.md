@@ -1,4 +1,4 @@
-# santa_claude build plan
+# santa_claudes build plan
 
 Written 2026-11-14. Goal: a Christmas skin for Claude Code (trees, snow, reindeer, elves,
 presents, all as text art) that anyone can install in one line, ready before December.
@@ -7,8 +7,9 @@ presents, all as text art) that anyone can install in one line, ready before Dec
 
 | Piece                                   | State                    |
 | --------------------------------------- | ------------------------ |
-| Go module `github.com/QGoos/santa_claude`, `cmd/santa` placeholder | done |
+| Go module `github.com/QGoos/santa_claudes`, `cmd/santa` placeholder | done |
 | Colour design (palette, art layers, options) | planned below |
+| LICENSE (MIT)                           | done                     |
 | README                                  | done (describes the finished thing) |
 | Everything else in this plan            | not started              |
 
@@ -64,10 +65,10 @@ mostly alone.
 ## Architecture
 
 ```
-santa_claude/
+santa_claudes/
   .claude-plugin/marketplace.json    the marketplace: one entry, source "./plugin"
   plugin/                            what users install (TypeScript, no build step)
-    .claude-plugin/plugin.json       name "santa-claude", userConfig options
+    .claude-plugin/plugin.json       name "santa-claudes", userConfig options
     hooks/hooks.json                 { "modules": ["./register.tsx"] }
     hooks/register.tsx               wires events to the pieces below
     hooks/words.ts                   spinner and closing-line vocabularies
@@ -279,7 +280,7 @@ flicker between words:
 
 `message` overrides (the engine's state text) are left alone: they carry real information.
 
-`TurnDuration` word: Wrapped, Delivered, Sleighed, Jingled, Decked, Gift-wrapped (a turn over two
+`TurnDuration` word: Wrapped, Delivered, Santa-clauded, Sleighed, Jingled, Decked, Gift-wrapped (a turn over two
 minutes always says *Delivered*).
 
 `PromptHint.tail`: `* 41 sleeps till Christmas`, `* Christmas Eve!`, `* Merry Christmas!`,
@@ -290,7 +291,16 @@ outside `season`).
 
 Under each tool row, dim: `(..) Tinsel is on it` while running, then `[=] wrapped` on success or
 `(coal)` on error. Elf names come from a fixed list, assigned per tool call by hash so a re-render
-keeps the same elf. Off with `elves: off`. A tool row's own drawing is always kept via
+keeps the same elf.
+
+**The elves** (invented for this project; deliberately none from films, TV specials or the
+lists that circulate online, which mostly come from them):
+
+Tinsel, Nutmeg, Pinecone, Flurry, Sprocket, Juniper, Bramble, Clove, Figgy, Mitten, Thimble,
+Sprig, Gumdrop, Pip, Quill, Crumpet, Cinder, Bauble, Wick, Toffee, Fennel, Marzipan.
+
+Twenty-two, so a long session rarely repeats an elf back to back. Adding one is a one-line change
+in `words.ts`. Off with `elves: off`. A tool row's own drawing is always kept via
 `await next(e)`; the tag is only added beneath.
 
 ### The workshop pane
@@ -404,13 +414,17 @@ LICENSE, version 1.0.0, a recorded demo (asciinema or a GIF) for the README, a t
 | No sound on Windows/Linux | Bells default off and are documented as macOS-only |
 | The name: "Claude" is Anthropic's trademark | The not-affiliated note in the README; your call whether to ask or rename before a wide announcement |
 
-## Open decisions (owner)
+## Decisions
 
-1. **License.** MIT is the usual pick for a small public fun project.
-2. **The plugin's install name.** Planned as `santa-claude` (plugin names are lowercase with
-   hyphens); the repository stays `santa_claude`.
-3. **Default `season`.** Planned `always`, since installing it is already a choice; `december`
-   is the gentler default if you expect people to leave it on all year.
-4. **Elf names.** A list of about twenty invented names; happy to draft them, or you pick.
-5. **How public before release.** The repository is public now; the README already says it's in
-   development.
+Decided by the owner 2026-11-14:
+
+1. **License:** MIT (`LICENSE` at the root).
+2. **Name:** `santa-claudes` (install name) and `santa_claudes` (repository, Go module), "claudes" read as a verb: *Santa claudes.* Renamed from `santa_claude` the same day, before anything was released.
+3. **Default `season`:** `always`. Installing it is already the choice.
+4. **Elf names:** drafted (see Elves on tool rows); the owner can strike or add any.
+
+Still open:
+
+- **The "Claude" in the name** (see Risks).
+- **How public before release.** The repository is public now; the README says it's in
+  development.

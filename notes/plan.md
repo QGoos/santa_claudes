@@ -16,10 +16,11 @@ presents, all as text art) that anyone can install in one line, ready before Dec
 | **P0** GitHub Actions workflow | written, not yet run on GitHub |
 | **P0** type-check of the plugin           | passes locally (TypeScript 6.0.3); not in CI, which lacks the engine's declarations |
 | **P1** words, countdown, `season`, `/santa`, `/santa on/off`; 22 plugin tests (`claude plugin test`) | done 2026-11-14 |
-| P1 in a live session                    | not yet seen: needs `claude --plugin-dir ./plugin` in a terminal |
-| P2 to P7                                | not started |
+| **P2** the band: snow scene (Raster + blit) on the terminal, coloured text on the desktop, strip, `snow`/`motion`/`colour`/`palette`/`band` options; 47 plugin tests | done 2026-11-15 |
+| P1 and P2 in a live session             | not yet seen: needs `claude --plugin-dir ./plugin` in a terminal |
+| P3 to P7                                | not started |
 
-### Engine rules learned building P1
+### Engine rules learned building P1 and P2
 
 - `$` may only be passed to functions declared at the **top level** of a file (or imported from
   one); a closure inside `register` that takes `$` stops the module loading. `claude plugin
@@ -28,6 +29,8 @@ presents, all as text art) that anyone can install in one line, ready before Dec
   `interface PluginState`, no aliases, and the file exports types and nothing else.
 - A `command.run` hook counts as answering its own command only when the command's name is a
   literal at both `$.command.register` and the matcher.
+- A `ui.render` hook may start a `$.clock.every` timer whose callback calls `$.ui.blit` (P2 does);
+  in a test, `$.ui.blit` and `$.config.list` need a hook beneath the plugin to answer them.
 - In a test, a pass-through draws as an opaque `{ type: 'engine' }`; a test's own `ui.render` hook
   beneath the plugin stands for the engine and can draw the props it was handed.
 
@@ -258,7 +261,20 @@ fails if the committed file differs from a fresh generate.
 
 ### The band (`AbovePrompt`)
 
-Five rows of scene plus the ground line, at most `maxRows`, laid out across `bodyColumns`:
+Built in P2 (`hooks/scene.ts`, `snow.ts`, `grid.ts`, `look.ts`; the hook in `register.tsx`).
+Seven rows: six of sky and tree, then the ground. A real frame after a minute of steady snow:
+
+```
+    ·*·                                 ·                          ·
+   ·/o\                                                   ·
+   /o.o\  ·                                  ·
+ ·/.o.o.\     ·        *
+ /o.o.o.o\         *                                       · ·   *
+    |_|                                                     *
+▃▁▁▁▁▁▁▁▁▁▁▃▂▃▁▃▃▃▃▂▂▃▃▁▃▂▃▃▃▁▁▃▃▂▂▃▁▃▃▁▁▃▃▂▃▂▂▃▂▃▂▃▃▂▃▁▃▃▃▂▂▁▃▃▃▃▁▃▂▃▃▂
+```
+
+P3 adds the pile and the team to the same picture:
 
 ```
    *        .      *    .         .       *        .        *       .
@@ -269,32 +285,36 @@ Five rows of scene plus the ground line, at most `maxRows`, laid out across `bod
 =======================================================================
 ```
 
-- **Left:** the tree, lights cycling at the sprite's fps.
-- **Under and beside the tree:** the present pile, one present per finished turn, sprites chosen
-  by a hash of the turn so the pile is stable across redraws. Once it reaches the width budget
-  (about a quarter of the band), the next finished turn sends the sleigh to collect it: the team
-  crosses, the pile goes, a toast says how many were delivered.
-- **Across the band, while `isWorking`:** the team gallops right to left and loops, one reindeer
-  plus one per running subagent, eight at most, sleigh at the back.
-- **Everywhere:** snow. Particles drift down with a little sideways wobble and settle on the
-  ground line, the tree's tiers and the tops of presents. Settled snow thins slowly when idle so
-  the ground doesn't fill.
+- **Left:** the tree, its lights chasing at the sprite's fps while the band animates.
+- **Everywhere:** snow (built). Flakes wobble down (a blizzard leans them on the wind), pile up on
+  the ground in four depths (`_ ▁ ▂ ▃`, ASCII `_ . - =`), land on the tree and rest above it
+  for 5 to 12 seconds, and melt slowly while it snows so the drift stays uneven. Seeded by the
+  band's id, so a redraw or a test sees the same storm.
+- **Under and beside the tree (P3):** the present pile, one present per finished turn, sprites
+  chosen by a hash of the turn so the pile is stable across redraws. Once it reaches the width
+  budget (about a quarter of the band), the next finished turn sends the sleigh to collect it:
+  the team crosses, the pile goes, a toast says how many were delivered.
+- **Across the band, while `isWorking` (P3):** the team gallops right to left and loops, one
+  reindeer plus one per running subagent, eight at most, sleigh at the back.
 
-**How it's drawn on the terminal.** The static layer (tree, pile, ground) and the snow share one
-`Raster` the width of the band. The scene is composited into a cell buffer in TypeScript and
-pushed with `$.ui.blit`; a full redraw happens only when the layout changes (resize, pile
-changes, band collapsed or expanded). Tick rate: 10 fps for `full`, 4 for `calm`, none for `off`.
-While idle the snow keeps falling for a few seconds, settles, then the timer stops, so an idle
-session costs nothing.
+**How it's drawn on the terminal.** One `Raster` the width of the band, composed into a cell grid
+and repainted with `$.ui.blit` on a `$.clock.every` timer: 10 fps under `full`, 4 under `calm`
+(which also halves every speed), none under `off`. The timer runs while Claude works; after a
+turn the snow keeps falling for 3 seconds, then what's in the air lands, perched snow melts, and
+the timer stops. A band that first appears while Claude is idle starts no timer at all. A full
+redraw happens only when the engine asks (a resize, the band collapsed or expanded, `isWorking`
+changing); a new size or palette starts a fresh scene.
 
-**Elsewhere.** On desktop and VS Code the band returns `Text` art in colour (tree, pile, a line of
-`*` snow, one `Text` per colour run), redrawn on events only, never on a timer.
+**Elsewhere.** `AbovePrompt` is raised on the terminal and the desktop only (not VS Code's
+panel). The desktop has no `Raster`, so the band returns the same scene as coloured `Text`, one
+run per colour pair, redrawn on events only, never on a timer.
 
-**Narrow terminals.** Under 50 columns the band drops to the `strip` layout (a one-row snow line
-and `tree-small`); under 30 it draws nothing and passes.
+**Narrow terminals.** Under 50 columns, or under 7 rows of room, the band drops to the `strip`
+layout: one row, a little `▲` tree (`^` in ASCII) with flakes blowing past it. Under 30 columns it
+draws nothing and passes.
 
-**Manners.** Pass to `next(e)` when `hasSurvey`; skip all timers while `isCollapsed`; never draw
-taller than `maxRows`.
+**Manners.** Pass to `next(e)` when `hasSurvey`, out of season, or after `/santa off`; no timer
+while `isCollapsed`; never taller than `maxRows`.
 
 ### The words
 

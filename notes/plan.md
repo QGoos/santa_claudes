@@ -468,8 +468,8 @@ Built in P3:
 Built in P6 (`hooks/backdrop.ts`, `internal/bells`; the hooks in `register.tsx`).
 
 **The backdrop.** At `session.start` (which a reload also runs: a theme goes with the load that
-set it) the plugin calls `$.theme.set` with a backdrop `snow`, frosted glass (blur 18, opacity
-0.62) and `colorScheme` following the palette. The desktop and mobile apps then ask the
+set it) the plugin calls `$.theme.set` with a backdrop scene `snow`, frosted glass (blur 18, opacity
+0.62) and `overrideColorScheme` following the palette. The desktop and mobile apps then ask the
 `Backdrop` component, and the hook answers with one `Svg` (`isInteractive`, so the desktop runs
 its SMIL animation in a sandboxed frame; there is no script). The scene, 1600x1000 and scaled to
 cover the window:

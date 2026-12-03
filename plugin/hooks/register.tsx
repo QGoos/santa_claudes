@@ -219,7 +219,7 @@ async function showBackdrop($: EngineInterface, settings: Settings, scenery: Sce
     // Night under a dark palette, a winter day under a light one; the surface
     // frosts its panels over it so the text stays readable.
     const { palette } = await lookFor($, settings)
-    await $.theme.set({ backdrop: { id: BACKDROP_ID, glass: { blur: 18, opacity: 0.62 }, colorScheme: palette } })
+    await $.theme.set({ backdrop: { scene: BACKDROP_ID, glass: { blur: 18, opacity: 0.62 } }, overrideColorScheme: palette })
     scenery.isOurs = true
   } catch {
     // No backdrop, and nothing else lost.
@@ -540,7 +540,7 @@ export const register: Register = (on, options) => {
   // The backdrop behind the conversation (desktop and mobile apps): a night of
   // falling snow, which the surface animates itself. Another plugin's is its own.
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
-    if (e.props.plugin !== PLUGIN || e.props.id !== BACKDROP_ID || e.surface === 'terminal' || !(await isShowing($, settings))) {
+    if (e.props.plugin !== PLUGIN || e.props.scene !== BACKDROP_ID || e.surface === 'terminal' || !(await isShowing($, settings))) {
       return next(e)
     }
     const { Svg } = $.ui.resolve(e)

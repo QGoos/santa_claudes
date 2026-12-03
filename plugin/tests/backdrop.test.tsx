@@ -105,18 +105,18 @@ const santa = ($: Engine, args = '') =>
 const turn = ($: Engine, durationMs: number) =>
   $.turn.complete({ turnId: `t-${durationMs}`, answer: 'done', durationMs, isAborted: false, reason: 'answer' })
 
-const BACKDROP = (id = BACKDROP_ID, plugin = PLUGIN) =>
+const BACKDROP = (scene = BACKDROP_ID, plugin = PLUGIN) =>
   ({
     plugin: PLUGIN,
     component: 'Backdrop',
     requestId: 'backdrop',
-    props: { id, plugin, glass: { blur: 18, opacity: 0.62 }, colorScheme: 'dark' },
+    props: { scene, plugin, glass: { blur: 18, opacity: 0.62 }, overrideColorScheme: 'dark' },
   }) as const
 
 describe('the backdrop behind the conversation', () => {
   test('is set when the session starts', async ($, on) => {
     const heard = await world($, on)
-    expect(heard.sets).toEqual([{ backdrop: { id: 'snow', glass: { blur: 18, opacity: 0.62 }, colorScheme: 'dark' } }])
+    expect(heard.sets).toEqual([{ backdrop: { scene: 'snow', glass: { blur: 18, opacity: 0.62 } }, overrideColorScheme: 'dark' }])
   })
 
   test('backdrop off leaves the theme alone, even at /santa off', { options: { backdrop: 'off' } }, async ($, on) => {
@@ -129,7 +129,7 @@ describe('the backdrop behind the conversation', () => {
 
   test('a light palette says the scene is light', { options: { palette: 'light' } }, async ($, on) => {
     const heard = await world($, on)
-    expect(heard.sets).toEqual([expect.objectContaining({ backdrop: expect.objectContaining({ colorScheme: 'light' }) })])
+    expect(heard.sets).toEqual([expect.objectContaining({ overrideColorScheme: 'light' })])
   })
 
   test('out of season there is none', { options: { season: 'december' } }, async ($, on) => {

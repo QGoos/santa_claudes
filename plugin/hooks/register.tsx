@@ -15,8 +15,8 @@ import {
   type Day,
   type Season,
 } from './calendar'
-import { encodeCells, runs } from './grid'
-import { asColour, asPaletteOption, hex, paletteFor, type Look, type PaletteOption } from './look'
+import { encodeCells } from './grid'
+import { asColour, asPaletteOption, paletteFor, type Look, type PaletteOption } from './look'
 import {
   advanceScene,
   asBand,
@@ -50,6 +50,7 @@ import {
 } from './tally'
 import { BACKDROP_ID, backdropAlt, backdropSvg } from './backdrop'
 import { closingWord, elfLine, hash, LONG_TURN_MS, rewritesSpinner, spinnerWord } from './words'
+import { gridSvg } from './svggrid'
 import { benchLine, composeShop, SHOP_ROWS, shopCols } from './workshop'
 import type { SantaClaudesBench } from '../types'
 
@@ -470,20 +471,11 @@ export const register: Register = (on, options) => {
     if (cols === 0) {
       stopShop()
     } else if (e.surface !== 'terminal') {
-      // No Raster: one still frame as coloured text, as the band draws there.
+      // No Raster: one still frame as a picture, as the band draws there.
       stopShop()
+      const { Svg } = $.ui.resolve(e)
       picture = (
-        <Box flexDirection="column">
-          {runs(composeShop(cols, look, atBenches, 0)).map(row => (
-            <Text wrap="truncate-end">
-              {row.map(run => (
-                <Text color={hex(run.fg)} backgroundColor={hex(run.bg)}>
-                  {run.text}
-                </Text>
-              ))}
-            </Text>
-          ))}
-        </Box>
+        <Svg source={gridSvg(composeShop(cols, look, atBenches, 0), look)} alt="The North Pole workshop: elves at their benches" />
       )
     } else {
       if (!shop || shop.requestId !== e.requestId) {
@@ -645,27 +637,19 @@ export const register: Register = (on, options) => {
     }
 
     if (e.surface !== 'terminal') {
-      // No Raster here: one still frame as coloured text, drawn on events alone,
-      // with the team hanging in the sky while Claude works.
+      // No Raster here: one still frame as a picture (every cell on its own
+      // column and row), drawn on events alone, with the team hanging in the
+      // sky while Claude works.
       if (b.working) {
         placeTeamAt(b.scene, Math.round(layout.cols * STILL_TEAM_AT))
       } else {
         b.scene.team = null
       }
-      const { Box, Text } = $.ui.resolve(e)
-      return (
-        <Box flexDirection="column">
-          {runs(compose(b.scene)).map(row => (
-            <Text wrap="truncate-end">
-              {row.map(run => (
-                <Text color={hex(run.fg)} backgroundColor={hex(run.bg)}>
-                  {run.text}
-                </Text>
-              ))}
-            </Text>
-          ))}
-        </Box>
-      )
+      const { Svg } = $.ui.resolve(e)
+      const alt = b.working
+        ? 'A snowy scene: the tree, the presents and the reindeer team in the sky'
+        : 'A snowy scene: the tree, the presents and the snow'
+      return <Svg source={gridSvg(compose(b.scene), b.scene.look)} alt={alt} />
     }
 
     if (b.working && settings.motion !== 'off') {

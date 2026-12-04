@@ -135,16 +135,20 @@ describe('the band steps aside', () => {
 })
 
 describe('on the desktop', () => {
-  test('the scene is coloured text, with no timer', async ($, on) => {
+  test('the scene is one coloured picture, with no timer, on every app', async ($, on) => {
     const w = world(on)
-    const ui = await $.ui.mount({ ...band(), surface: 'desktop' })
-    const drawn = JSON.stringify(await ui.drawn())
-    expect(drawn).toContain('|_|')
-    expect(drawn).toContain('#2dc653') // the tree's green on a dark theme
-    expect(await ui.find({ type: 'Raster' })).toBeUndefined()
+    for (const surface of ['desktop', 'vscode', 'mobile'] as const) {
+      const ui = await $.ui.mount({ ...band(), surface })
+      const svg = await ui.find({ type: 'Svg' })
+      expect(svg).toBeDefined()
+      const drawn = JSON.stringify(await ui.drawn())
+      expect(drawn).toContain('|_|')
+      expect(drawn).toContain('#2dc653') // the tree's green on a dark theme
+      expect(await ui.find({ type: 'Raster' })).toBeUndefined()
+      await ui.unmount()
+    }
     await w.clock.advance(5_000)
     expect(w.blits()).toBe(0)
-    await ui.unmount()
   })
 
   test('auto follows a light theme', async ($, on) => {

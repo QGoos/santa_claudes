@@ -286,7 +286,7 @@ describe('the workshop pane', () => {
     await ui.unmount()
   })
 
-  test('other surfaces get the picture as text, and the lists', async ($, on) => {
+  test('other surfaces get the picture as one Svg, and the lists', async ($, on) => {
     const heard = await world($, on)
     const call = $.tool.call({ tool: 'Bash', command: 'ls' })
     await heard.reached()
@@ -294,6 +294,7 @@ describe('the workshop pane', () => {
     await call
     for (const surface of ['desktop', 'vscode', 'mobile'] as const) {
       const ui = await $.ui.mount({ ...PANE(50), surface })
+      expect(await ui.find({ type: 'Svg' })).toBeDefined()
       const drawn = JSON.stringify(await ui.drawn())
       expect(drawn).toContain('NORTH POLE')
       expect(drawn).toContain('Nice list (1 call wrapped):')

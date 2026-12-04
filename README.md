@@ -61,11 +61,11 @@ When the turn ends, the team has gone and one more present sits under the tree:
 | The status line               | Presents delivered this session and this season                           |
 | `/santa workshop`             | A side pane with the whole workshop: an elf at a bench for every tool call in flight, the naughty-or-nice list and the season's count |
 
-On the desktop app the band draws as coloured text art (its animated snow is terminal-only), and
-snow falls behind the whole conversation instead: a winter night with pines, a lit cabin and the
-moon (a winter day under a light palette). The mobile app gets the same backdrop. In VS Code's
-Claude panel only the working line changes, since Claude Code draws the rest of it itself; run
-`claude` in a terminal (VS Code's own works) for the whole show.
+On the desktop app and in VS Code's Claude panel, the band draws as a still picture of the same
+coloured art (its animated snow is terminal-only), and so does the workshop pane. On the desktop
+and mobile apps snow also falls behind the whole conversation: a winter night with pines, a lit
+cabin and the moon (a winter day under a light palette). Run `claude` in a terminal (VS Code's
+own works) for the whole show.
 
 ## Install
 
